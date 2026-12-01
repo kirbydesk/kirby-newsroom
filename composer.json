@@ -1,0 +1,30 @@
+{
+	"name": "kirbydesk/kirby-newsroom",
+	"version": "0.1.0",
+	"description": "Blog and news for Kirby CMS – an extension of kirby-pagewizard",
+	"type": "kirby-plugin",
+	"keywords": [
+		"kirby",
+		"kirby-plugin",
+		"blog",
+		"news",
+		"newsroom"
+	],
+	"license": "proprietary",
+	"homepage": "https://github.com/kirbydesk/kirby-newsroom",
+	"authors": [
+		{
+			"name": "Christian Fickinger",
+			"email": "hello@kirbydesk.com",
+			"homepage": "https://kirbydesk.com"
+		}
+	],
+	"extra": {
+		"installer-name": "kirby-newsroom"
+	},
+	"require": {
+		"getkirby/composer-installer": "^1.2",
+		"kirbydesk/kirby-pagewizard": "^1.10.0",
+		"kirbydesk/kirby-projectwizard": "^1.14.0"
+	}
+}
