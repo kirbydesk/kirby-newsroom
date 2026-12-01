@@ -1,0 +1,225 @@
+/*------------------------------------------------------------------------------------------------
+	kirby-newsroom: the overviews, a post's head, the block "Posts"
+	(colours from the section's variant: text, links – as every block)
+------------------------------------------------------------------------------------------------*/
+
+/* -------------- A post's head --------------*/
+[data-newsroom-head] {
+	max-width: 46rem;
+	display: grid;
+	gap: 0.75rem;
+	margin-top: 1rem;
+
+	h1 {
+		margin: 0;
+		color: var(--element-heading-text);
+	}
+}
+[data-newsroom-image] {
+	margin: 2rem 0 0;
+
+	img {
+		width: 100%;
+		aspect-ratio: 21 / 9;
+		object-fit: cover;
+		border-radius: var(--pwnewsroom-image-radius, 0.5rem);
+	}
+}
+
+/* -------------- Category, date, author --------------*/
+[data-newsroom-category] {
+	margin: 0;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--element-tagline-text);
+}
+[data-newsroom-meta] {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--element-editor-text);
+	opacity: 0.75;
+}
+
+/* -------------- The category filter --------------*/
+[data-newsroom-filter] {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 2rem;
+
+	a {
+		padding: 0.3rem 0.9rem;
+		border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+		border-radius: 999px;
+		font-size: 0.875rem;
+		text-decoration: none;
+		color: var(--element-editor-text);
+	}
+	a[aria-current] {
+		background-color: var(--block-link);
+		border-color: var(--block-link);
+		color: var(--block-background);
+	}
+}
+
+/* -------------- The posts --------------*/
+[data-newsroom-items] {
+	display: grid;
+	gap: var(--pwnewsroom-gap, 2rem);
+	margin-top: var(--editor-spacing, 1.5rem);
+}
+[data-newsroom-items]:first-child { margin-top: 0; }
+[data-newsroom-items] + [data-newsroom-items] { margin-top: 3rem; }
+
+[data-newsroom-item] {
+	min-width: 0;
+
+	> a {
+		display: grid;
+		gap: 1rem;
+		height: 100%;
+		text-decoration: none;
+		color: inherit;
+	}
+	> a:hover [data-newsroom-title],
+	> a:focus-visible [data-newsroom-title] {
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+	}
+}
+[data-newsroom-thumb] {
+	overflow: hidden;
+	border-radius: var(--pwnewsroom-image-radius, 0.5rem);
+	aspect-ratio: 3 / 2;
+
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.4s ease;
+	}
+}
+[data-newsroom-item] > a:hover [data-newsroom-thumb] img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) {
+	[data-newsroom-thumb] img { transition: none; }
+}
+[data-newsroom-text] {
+	display: grid;
+	gap: 0.4rem;
+	align-content: start;
+	min-width: 0;
+}
+[data-newsroom-title] {
+	margin: 0;
+	font-size: 1.25rem;
+	line-height: 1.25;
+	color: var(--element-heading-text);
+	text-wrap: balance;
+}
+[data-newsroom-teaser] {
+	margin: 0.25rem 0 0;
+	color: var(--element-editor-text);
+}
+
+/* cards: in columns */
+[data-display="cards"] {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+/* list: image beside the text */
+[data-display="list"] [data-newsroom-item] > a {
+	grid-template-columns: clamp(6rem, 30%, 14rem) minmax(0, 1fr);
+	align-items: start;
+	gap: 1.25rem;
+}
+[data-display="list"] [data-newsroom-item] + [data-newsroom-item] {
+	padding-top: var(--pwnewsroom-gap, 2rem);
+	border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* one large (the first), the others small beside it */
+@media (min-width: 768px) {
+	[data-display="featured"] {
+		grid-template-columns: 1.4fr 1fr;
+	}
+	[data-display="featured"] [data-large] {
+		grid-row: span 3;
+	}
+	[data-display="featured"] [data-large] > a {
+		align-content: start;
+	}
+	[data-display="featured"] [data-newsroom-item]:not([data-large]) > a {
+		grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr);
+		align-items: start;
+	}
+	[data-display="featured"] [data-newsroom-item]:not([data-large]) [data-newsroom-thumb] { aspect-ratio: 1; }
+	[data-display="featured"] [data-newsroom-item]:not([data-large]) [data-newsroom-title] { font-size: 1rem; }
+}
+[data-large] [data-newsroom-title] { font-size: 1.75rem; }
+
+/* compact: date and title in a row */
+[data-display="compact"] {
+	gap: 0;
+}
+[data-display="compact"] [data-newsroom-item] > a {
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 1rem;
+	padding-block: 0.8rem;
+	border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+[data-display="compact"] [data-newsroom-thumb],
+[data-display="compact"] [data-newsroom-teaser],
+[data-display="compact"] [data-newsroom-category] { display: none; }
+[data-display="compact"] [data-newsroom-text] { display: contents; }
+[data-display="compact"] [data-newsroom-title] { font-size: 1rem; }
+[data-display="compact"] [data-newsroom-meta] { white-space: nowrap; order: 2; }
+
+/* an overview's lead: image beside the text, large */
+@media (min-width: 768px) {
+	[data-display="lead"] [data-newsroom-item] > a {
+		grid-template-columns: 1.3fr 1fr;
+		align-items: center;
+		gap: 2.5rem;
+	}
+	[data-display="lead"] [data-newsroom-thumb] { aspect-ratio: 16 / 10; }
+}
+
+/* -------------- Paging, "Load more", "All posts" --------------*/
+[data-newsroom-paging] {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.4rem;
+	margin-top: 3rem;
+
+	a {
+		min-width: 2.4rem;
+		height: 2.4rem;
+		display: grid;
+		place-items: center;
+		padding-inline: 0.5rem;
+		border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+		border-radius: 0.4rem;
+		text-decoration: none;
+		color: var(--element-editor-text);
+	}
+	a[aria-current] {
+		background-color: var(--block-link);
+		border-color: var(--block-link);
+		color: var(--block-background);
+	}
+}
+[data-newsroom-more],
+[data-newsroom-all] {
+	margin: 2.5rem 0 0;
+	text-align: center;
+}
+[data-newsroom-all] { text-align: left; margin-top: 1.5rem; }
+[data-newsroom-more-link][aria-busy] { opacity: 0.5; pointer-events: none; }
+[data-newsroom-empty] { color: var(--element-editor-text); opacity: 0.75; }
+
+/* a post without an image: its text over the whole width */
+[data-newsroom-item] > a > [data-newsroom-text]:only-child { grid-column: 1 / -1; }

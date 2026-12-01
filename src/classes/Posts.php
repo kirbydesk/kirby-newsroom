@@ -1,0 +1,177 @@
+<?php
+
+use Kirby\Cms\Page;
+use Kirby\Cms\Pages;
+
+/**
+ * The posts of the newsroom: which pages are overviews and posts, the
+ * posts to show (published, newest first), their dates, categories and
+ * addresses.
+ *
+ * Templates: an overview is "blog" / "news", a post "blog-post" /
+ * "news-post". A post shows from its date on – before, only to people
+ * logged in to the Panel.
+ */
+class nrPosts
+{
+	/** "blog" for blog, blog-post; null for any other page */
+	public static function type(?Page $page): ?string
+	{
+		if ($page === null) return null;
+		$template = $page->intendedTemplate()->name();
+		$type = str_ends_with($template, '-post') ? substr($template, 0, -5) : $template;
+		return in_array($type, nrSettings::TYPES, true) ? $type : null;
+	}
+
+	public static function isOverview(?Page $page): bool
+	{
+		return $page !== null && in_array($page->intendedTemplate()->name(), nrSettings::TYPES, true);
+	}
+
+	public static function isPost(?Page $page): bool
+	{
+		return $page !== null && self::type($page) !== null && !self::isOverview($page);
+	}
+
+	/** The overview pages of the given types (all languages share them) */
+	public static function overviews(array $types): Pages
+	{
+		static $all = null;
+		$all ??= site()->index()->filter(fn ($page) => self::isOverview($page));
+		return $all->filter(fn ($page) => in_array($page->intendedTemplate()->name(), $types, true));
+	}
+
+	/** Whether a post is out (its date reached) */
+	public static function isPublished(Page $post): bool
+	{
+		$time = self::time($post);
+		return $time === null || $time <= time();
+	}
+
+	public static function time(Page $post): ?int
+	{
+		$date = $post->content()->get('date');
+		return $date->isNotEmpty() ? $date->toDate() : null;
+	}
+
+	/**
+	 * The posts to show, newest first. Options: types (["blog", "news"]),
+	 * category (its slug), featured (only those), exclude (ids), limit.
+	 */
+	public static function posts(array $options = []): Pages
+	{
+		$types = array_values(array_intersect($options['types'] ?? nrSettings::TYPES, nrSettings::TYPES));
+		$posts = new Pages([]);
+		foreach (self::overviews($types) as $overview) {
+			$posts = $posts->add($overview->children()->listed()->filter(fn ($page) => self::isPost($page)));
+		}
+		$posts = $posts->filter(fn ($post) => self::isPublished($post));
+		// (the block's "blog:slug", the overview's own "slug")
+		if (!empty($options['category'])) {
+			[$catType, $catSlug] = str_contains($options['category'], ':') ? explode(':', $options['category'], 2) : [null, $options['category']];
+			$posts = $posts->filter(fn ($post) => $post->content()->get('category')->value() === $catSlug && ($catType === null || self::type($post) === $catType));
+		}
+		if (!empty($options['featured'])) {
+			$posts = $posts->filter(fn ($post) => $post->content()->get('featured')->toBool());
+		}
+		if (!empty($options['exclude'])) {
+			$posts = $posts->not(...(array) $options['exclude']);
+		}
+		$posts = $posts->sortBy(fn ($post) => self::time($post) ?? 0, 'desc');
+		return !empty($options['limit']) ? $posts->limit((int) $options['limit']) : $posts;
+	}
+
+	/** The categories of an overview: slug => name */
+	public static function categories(?Page $overview): array
+	{
+		if ($overview === null) return [];
+		$out = [];
+		foreach ($overview->content()->get('categories')->toStructure() as $item) {
+			$slug = trim((string) $item->content()->get('slug')->value());
+			if ($slug !== '') $out[$slug] = (string) $item->content()->get('name')->value() ?: $slug;
+		}
+		return $out;
+	}
+
+	/** A post's category: its name (null: none) */
+	public static function category(Page $post): ?string
+	{
+		$slug = $post->content()->get('category')->value();
+		if (!$slug) return null;
+		return self::categories($post->parent())[$slug] ?? null;
+	}
+
+	/** A post's author: the user's name (null: none or not shown) */
+	public static function author(Page $post): ?string
+	{
+		$user = $post->content()->get('author')->toUser();
+		return $user ? ((string) $user->name()->value() ?: $user->email()) : null;
+	}
+
+	/** A post's teaser: its own, else the beginning of its first text */
+	public static function teaser(Page $post, int $length = 180): string
+	{
+		$own = trim((string) $post->content()->get('teaser')->value());
+		if ($own !== '') return $own;
+		$text = '';
+		foreach ($post->content()->get('blocks')->toBlocks() as $block) {
+			$editor = json_decode((string) $block->content()->get('editor')->value(), true);
+			$raw = is_array($editor) ? ($editor[$editor['mode'] ?? 'textarea'] ?? '') : '';
+			if (trim(strip_tags((string) $raw)) !== '') {
+				$text = trim(preg_replace('/\s+/', ' ', strip_tags((string) $raw)));
+				break;
+			}
+		}
+		return \Kirby\Toolkit\Str::short($text, $length, ' …');
+	}
+
+	/** A post's date as the type's format wants it (long, short, relative) */
+	public static function date(Page $post): string
+	{
+		$time = self::time($post);
+		if ($time === null) return '';
+		$format = nrSettings::type(self::type($post) ?? 'blog')['dateFormat'];
+		$locale = kirby()->language()?->locale(LC_ALL) ?? (option('locale') ?: 'de_DE');
+		$locale = is_array($locale) ? reset($locale) : $locale;
+
+		if ($format === 'relative') {
+			$days = (int) floor((strtotime('today') - strtotime('today', $time)) / 86400);
+			if ($days <= 0) return t('newsroom.date.today', 'Today');
+			if ($days === 1) return t('newsroom.date.yesterday', 'Yesterday');
+			if ($days < 7) return tt('newsroom.date.days', null, ['count' => $days]);
+			// (older than a week: as the long date)
+			$format = 'long';
+		}
+		if (class_exists('IntlDateFormatter')) {
+			$style = $format === 'short' ? \IntlDateFormatter::MEDIUM : \IntlDateFormatter::LONG;
+			$formatter = new \IntlDateFormatter((string) $locale, $style, \IntlDateFormatter::NONE);
+			if ($format === 'short') $formatter->setPattern(str_starts_with((string) $locale, 'en') ? 'MM/dd/yyyy' : 'dd.MM.yyyy');
+			$out = $formatter->format($time);
+			if ($out !== false) return $out;
+		}
+		return date($format === 'short' ? 'd.m.Y' : 'j. F Y', $time);
+	}
+
+	/** The machine-readable date (for <time datetime>) */
+	public static function isoDate(Page $post): string
+	{
+		$time = self::time($post);
+		return $time ? date('c', $time) : '';
+	}
+
+	/**
+	 * The opening of a section of its own (a post's head, an overview's
+	 * posts), with the paddings and grid of a Pagewizard block – the whole
+	 * width of the grid
+	 */
+	public static function sectionOpen(string $name, string $top = 'large', string $bottom = 'large', string $extra = ''): string
+	{
+		return '<section data-block="' . $name . '" data-padding-top="' . $top . '" data-padding-right="true" data-padding-bottom="' . $bottom . '" data-padding-left="true" data-style="default" data-block-size="fullscreen"' . $extra . '>' . "\n"
+			. '<div data-layout="grid"><div data-layout="grid-item" data-grid-size-sm="12" data-grid-size-md="12" data-grid-size-lg="12" data-grid-size-xl="12" data-grid-offset-sm="0" data-grid-offset-md="0" data-grid-offset-lg="0" data-grid-offset-xl="0">' . "\n";
+	}
+
+	public static function sectionClose(): string
+	{
+		return '</div></div>' . "\n" . '</section>' . "\n";
+	}
+}
