@@ -1,12 +1,10 @@
 import pwposts from './blocks/Posts.vue';
-import pwpostlist from './blocks/PostList.vue';
 import Newsroom from './pw/Newsroom.vue';
 
 panel.plugin('kirbydesk/kirby-newsroom', {
 	blocks: {
-		// the blocks: the latest posts on any page, all posts with filter and paging
+		// the block: some posts on any page, or all of them with filter and paging
 		pwposts,
-		pwpostlist,
 	},
 	components: {
 		// the area "Newsroom" in the Project Wizard

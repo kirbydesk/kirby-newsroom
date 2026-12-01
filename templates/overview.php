@@ -1,11 +1,12 @@
 <?php
 /**
  * An overview (blog, news): its own blocks, then its posts – unless one of
- * its blocks is "All posts": then the posts stand there.
+ * its blocks shows all posts: then they stand there.
  */
 $type    = nrPosts::type($page);
 $blocks  = $page->blocks()->toBlocks();
-$ownList = $blocks->filter(fn ($block) => $block->type() === 'pwpostlist' && !$block->isHidden())->isNotEmpty();
+$ownList = $blocks->filter(fn ($block) => $block->type() === 'pwposts' && !$block->isHidden()
+	&& $block->selection()->or('latest')->value() === 'latest' && $block->all()->toBool())->isNotEmpty();
 
 snippet('header'); ?>
 	<main>

@@ -2,7 +2,7 @@
 /**
  * The block "Posts": its intro (tagline, heading, text), then the posts –
  * the latest (of a category), the featured ones or chosen by hand – and
- * a link to all of them.
+ * a link to all of them. Or all posts, page by page ("Show all posts").
  */
 $config   = pwConfig::load('pwposts');
 $settings = $config['content'];
@@ -20,6 +20,26 @@ $types     = $source === 'all' ? nrSettings::enabled() : [$source];
 $limit     = max(1, (int) $block->limit()->or(3)->value());
 $selection = $block->selection()->or('latest')->value();
 
+$show = $block->show()->isNotEmpty() ? $block->show()->split(',') : ['image', 'date', 'category', 'teaser'];
+$display = $block->display()->or('cards')->value();
+
+// all posts: page by page, with the visitors' filter and the featured one on top
+if ($selection === 'latest' && $block->all()->toBool()) {
+	snippet('newsroom/list', [
+		'types'    => $types,
+		'owner'    => $block->parent(),
+		'display'  => $display,
+		'show'     => $show,
+		'filter'   => $block->filter()->isEmpty() || $block->filter()->toBool(),
+		'lead'     => $block->lead()->isEmpty() || $block->lead()->toBool(),
+		'perPage'  => $limit,
+		'category' => $block->category()->value(),
+	]);
+	echo pwSnippet::gridClose();
+	echo pwSnippet::sectionClose();
+	return;
+}
+
 if ($selection === 'manual') {
 	$posts = $block->posts()->toPages()->filter(fn ($post) => nrPosts::isPost($post) && $post->isListed() && nrPosts::isPublished($post));
 } else {
@@ -32,9 +52,8 @@ if ($selection === 'manual') {
 	]);
 }
 
-$show = $block->show()->isNotEmpty() ? $block->show()->split(',') : ['image', 'date', 'category', 'teaser'];
 if ($posts->isNotEmpty()) {
-	snippet('newsroom/items', ['posts' => $posts, 'display' => $block->display()->or('cards')->value(), 'show' => $show]);
+	snippet('newsroom/items', ['posts' => $posts, 'display' => $display, 'show' => $show]);
 }
 
 // all posts: the overview (of the one type)

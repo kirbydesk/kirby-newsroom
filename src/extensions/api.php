@@ -14,24 +14,31 @@ $guard = function () {
 
 return [
 	'routes' => [
-		// the area's menu in the Project Wizard: the overviews (to the page in
-		// the Panel), then the settings
+		// the area's menu in the Project Wizard: the settings per type, the
+		// overviews
 		[
 			'pattern' => 'newsroom/pw/menu',
 			'method'  => 'GET',
 			'action'  => function () use ($guard) {
 				$guard();
+				// the settings of each type, then its overviews (to the page in the Panel)
 				$items = [];
-				foreach (nrPosts::overviews(nrSettings::TYPES) as $overview) {
+				foreach (nrSettings::TYPES as $type) {
+					$items[] = ['view' => $type, 'text' => t('newsroom.' . $type), 'icon' => $type === 'news' ? 'megaphone' : 'edit'];
+				}
+				$overviews = nrPosts::overviews(nrSettings::TYPES);
+				if ($overviews->isNotEmpty()) {
+					$items[] = '-';
+					$items[] = ['heading' => t('newsroom.overviews')];
+				}
+				foreach ($overviews as $overview) {
 					$items[] = [
 						'text' => $overview->title()->value(),
-						'icon' => nrPosts::type($overview) === 'news' ? 'megaphone' : 'edit',
+						'icon' => 'page',
 						'link' => $overview->panel()->url(),
 						'info' => (string) $overview->children()->listed()->count(),
 					];
 				}
-				if ($items !== []) $items[] = '-';
-				$items[] = ['view' => 'settings', 'text' => t('newsroom.settings'), 'icon' => 'settings'];
 				return $items;
 			},
 		],

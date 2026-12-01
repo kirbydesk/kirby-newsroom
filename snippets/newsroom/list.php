@@ -3,7 +3,9 @@
  * All posts of some types, page by page: the categories as a filter (one
  * type only), a featured post large on top, then the posts, page numbers
  * or "Load more". For an overview (below its blocks) and the block
- * "All posts". $owner: the page whose address the filter and the pages use.
+ * "Posts" showing all. $owner: the page whose address the filter and the
+ * pages use; $category: one set for the list ("blog:slug"), else the
+ * visitors' choice.
  */
 $types   = array_values(array_intersect($types ?? [], nrSettings::TYPES)) ?: nrSettings::enabled();
 $first   = nrSettings::type($types[0]);
@@ -11,13 +13,16 @@ $perPage = !empty($perPage) ? (int) $perPage : $first['perPage'];
 $display = $display ?? 'cards';
 $show    = $show ?? ['image', 'date', 'category', 'teaser'];
 
+// a category set for the list ("blog:slug"): no filter for the visitors
+$fixed = !empty($category) ? (string) $category : null;
+
 // the filter: the categories of the one overview (several types: none)
-$overview   = count($types) === 1 ? (nrPosts::isOverview($owner) ? $owner : nrPosts::overviews($types)->first()) : null;
-$categories = ($filter ?? true) ? nrPosts::categories($overview) : [];
+$overview   = count($types) === 1 ? (nrPosts::isOverview($owner) && nrPosts::type($owner) === $types[0] ? $owner : nrPosts::overviews($types)->first()) : null;
+$categories = ($filter ?? true) && $fixed === null ? nrPosts::categories($overview) : [];
 $category   = (string) param('category', '');
 if (!isset($categories[$category])) $category = '';
 
-$posts = nrPosts::posts(['types' => $types, 'category' => $category ? $types[0] . ':' . $category : null]);
+$posts = nrPosts::posts(['types' => $types, 'category' => $fixed ?? ($category ? $types[0] . ':' . $category : null)]);
 // (a featured post leads the first page – not while filtering)
 $leadPost = ($lead ?? true) && $category === '' ? $posts->filter(fn ($p) => $p->content()->get('featured')->toBool())->first() : null;
 if ($leadPost) $posts = $posts->not($leadPost);

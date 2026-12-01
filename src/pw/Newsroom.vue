@@ -7,7 +7,7 @@
 	<div class="nr-pw">
 		<p v-if="!values" class="nr-pw-note">…</p>
 		<div v-else class="nr-pw-types">
-			<section v-for="type in types" :key="type" class="nr-pw-type">
+			<section v-for="type in shown" :key="type" class="nr-pw-type">
 				<h2>{{ $t('newsroom.' + type) }}</h2>
 				<k-form :fields="fields(type)" :value="values[type]" @input="values = { ...values, [type]: { ...values[type], ...$event } }" />
 			</section>
@@ -28,6 +28,10 @@ export default {
 		};
 	},
 	computed: {
+		// the type chosen in the menu (blog, news); without one both
+		shown() {
+			return this.types.includes(this.view) ? [this.view] : this.types;
+		},
 		pending() {
 			return this.values && JSON.stringify(this.values) !== this.saved ? 1 : 0;
 		},
@@ -123,6 +127,7 @@ export default {
 .nr-pw-types {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+	max-width: 50rem;
 	gap: var(--spacing-6);
 }
 .nr-pw-type {
