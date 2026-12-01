@@ -14,6 +14,27 @@ $guard = function () {
 
 return [
 	'routes' => [
+		// the area's menu in the Project Wizard: the overviews (to the page in
+		// the Panel), then the settings
+		[
+			'pattern' => 'newsroom/pw/menu',
+			'method'  => 'GET',
+			'action'  => function () use ($guard) {
+				$guard();
+				$items = [];
+				foreach (nrPosts::overviews(nrSettings::TYPES) as $overview) {
+					$items[] = [
+						'text' => $overview->title()->value(),
+						'icon' => nrPosts::type($overview) === 'news' ? 'megaphone' : 'edit',
+						'link' => $overview->panel()->url(),
+						'info' => (string) $overview->children()->listed()->count(),
+					];
+				}
+				if ($items !== []) $items[] = '-';
+				$items[] = ['view' => 'settings', 'text' => t('newsroom.settings'), 'icon' => 'settings'];
+				return $items;
+			},
+		],
 		[
 			'pattern' => 'newsroom/pw/settings',
 			'method'  => 'GET',
@@ -36,6 +57,11 @@ return [
 			'method'  => 'GET',
 			'action'  => function () {
 				$source = (string) get('source', 'blog');
+				// ("this overview": the type of the page the block is on)
+				if ($source === 'page') {
+					$path = preg_replace('!^pages/!', '', (string) get('page', ''));
+					$source = nrPosts::type(kirby()->page(str_replace('+', '/', $path))) ?? (nrSettings::enabled()[0] ?? 'blog');
+				}
 				$types  = $source === 'all' ? nrSettings::enabled() : [$source];
 				$limit  = max(1, min(24, (int) get('limit', 3)));
 				$selection = (string) get('selection', 'latest');

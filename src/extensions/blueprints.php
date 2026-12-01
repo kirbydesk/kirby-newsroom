@@ -76,7 +76,7 @@ $overview = fn (string $type) => function () use ($type, $label) {
 						'type'   => 'structure',
 						'fields' => [
 							'name' => ['label' => 'newsroom.field.category.name', 'type' => 'text', 'required' => true, 'width' => '1/2'],
-							'slug' => ['label' => 'newsroom.field.category.slug', 'type' => 'slug', 'sync' => 'name', 'required' => true, 'width' => '1/2'],
+							'slug' => ['label' => 'newsroom.field.category.slug', 'help' => 'newsroom.field.category.slug.help', 'type' => 'slug', 'sync' => 'name', 'required' => true, 'width' => '1/2'],
 						],
 					],
 				],
@@ -282,6 +282,78 @@ $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
 					'type'    => 'toggle',
 					'default' => true,
 					'text'    => 'newsroom.field.allLink.text',
+				],
+			]
+		),
+	];
+})();
+
+/* -------------- The block "All posts" --------------*/
+// (lazy as above)
+$out['blocks/pwpostlist'] = fn () => pwBlueprint::main('pwpostlist', function ($cfg) {
+	$types = nrSettings::enabled() ?: nrSettings::TYPES;
+	$sources = [['value' => 'page', 'text' => ['*' => 'newsroom.source.page']]];
+	foreach ($types as $type) $sources[] = ['value' => $type, 'text' => ['*' => 'newsroom.' . $type]];
+	if (count($types) > 1) $sources[] = ['value' => 'all', 'text' => ['*' => 'newsroom.source.all']];
+
+	return [
+		'name'          => 'newsroom.postlist.name',
+		'icon'          => 'list-bullet',
+		'contentFields' => array_merge(
+			pwBlueprint::stdContent($cfg, ['tagline', 'heading', 'editor']),
+			[
+				'headlinePosts' => ['label' => 'newsroom.headline.posts', 'type' => 'headline'],
+				'source' => [
+					'label'   => 'newsroom.field.source',
+					'type'    => 'toggles',
+					'default' => 'page',
+					'options' => $sources,
+					'help'    => 'newsroom.field.source.page.help',
+				],
+				'display' => [
+					'label'   => 'newsroom.field.display',
+					'type'    => 'toggles',
+					'default' => 'cards',
+					'options' => [
+						['value' => 'cards',   'text' => ['*' => 'newsroom.display.cards']],
+						['value' => 'list',    'text' => ['*' => 'newsroom.display.list']],
+						['value' => 'compact', 'text' => ['*' => 'newsroom.display.compact']],
+					],
+				],
+				'show' => [
+					'label'   => 'newsroom.field.show',
+					'type'    => 'checkboxes',
+					'columns' => 5,
+					'default' => ['image', 'date', 'category', 'teaser'],
+					'options' => [
+						['value' => 'image',    'text' => ['*' => 'newsroom.show.image']],
+						['value' => 'date',     'text' => ['*' => 'newsroom.show.date']],
+						['value' => 'category', 'text' => ['*' => 'newsroom.show.category']],
+						['value' => 'author',   'text' => ['*' => 'newsroom.show.author']],
+						['value' => 'teaser',   'text' => ['*' => 'newsroom.show.teaser']],
+					],
+				],
+				'filter' => [
+					'label'   => 'newsroom.field.filter',
+					'type'    => 'toggle',
+					'default' => true,
+					'text'    => 'newsroom.field.filter.text',
+					'width'   => '1/3',
+				],
+				'lead' => [
+					'label'   => 'newsroom.field.lead',
+					'type'    => 'toggle',
+					'default' => true,
+					'text'    => 'newsroom.field.lead.text',
+					'width'   => '1/3',
+				],
+				'perPage' => [
+					'label'       => 'newsroom.pw.perPage',
+					'type'        => 'number',
+					'min'         => 1,
+					'max'         => 60,
+					'placeholder' => 'newsroom.field.perPage.placeholder',
+					'width'       => '1/3',
 				],
 			]
 		),

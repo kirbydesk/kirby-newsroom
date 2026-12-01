@@ -15,8 +15,10 @@ require_once __DIR__ . '/src/classes/Posts.php';
 use Kirby\Cms\Page;
 
 if (class_exists('pwConfig')) {
-	// the block: the latest posts on any page
-	pwConfig::register('pwposts', __DIR__ . '/src/config');
+	// the blocks: the latest posts on any page; all posts with filter and
+	// paging (on an overview where it should stand among the other blocks)
+	pwConfig::register('pwposts', __DIR__ . '/blocks/posts/src/config');
+	pwConfig::register('pwpostlist', __DIR__ . '/blocks/postlist/src/config');
 	// the overviews: made on the Website and in categories, their posts
 	// never in the menu (only the types switched on)
 	foreach (nrSettings::enabled() as $type) {
@@ -32,6 +34,7 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 			'label'     => t('newsroom.name', 'Newsroom'),
 			'icon'      => 'newsroom',
 			'component' => 'k-newsroom-pw',
+			'menu'      => 'newsroom/pw/menu',
 		],
 	],
 
@@ -45,6 +48,8 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 	],
 	'snippets'     => [
 		'blocks/pwposts'     => __DIR__ . '/snippets/block.php',
+		'blocks/pwpostlist'  => __DIR__ . '/snippets/postlist.php',
+		'newsroom/list'      => __DIR__ . '/snippets/newsroom/list.php',
 		'newsroom/head'      => __DIR__ . '/snippets/newsroom/head.php',
 		'newsroom/items'     => __DIR__ . '/snippets/newsroom/items.php',
 		'newsroom/item'      => __DIR__ . '/snippets/newsroom/item.php',
