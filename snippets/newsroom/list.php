@@ -6,7 +6,7 @@
  * whose address the filter and the pages use; $category: one set for the
  * list ("blog:id"), else the visitors' choice.
  */
-$types   = array_values(array_intersect($types ?? [], nrSettings::TYPES)) ?: nrSettings::enabled();
+$types   = array_values(array_intersect($types ?? [], nrSettings::TYPES)) ?: nrSettings::used();
 $first   = nrSettings::type($types[0]);
 $perPage = !empty($perPage) ? (int) $perPage : $first['perPage'];
 // (what the list shows: Newsroom › Blog / News › Settings)

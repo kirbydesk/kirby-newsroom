@@ -22,7 +22,7 @@ foreach (nrSettings::TYPES as $type) {
 			'label'   => $overview?->title()->value() ?? t('newsroom.' . $type . '.overview'),
 			'icon'    => $type === 'news' ? 'megaphone' : 'edit',
 			'link'    => $overview ? $overview->panel()->path() : 'site',
-			'menu'    => fn () => $overview !== null && in_array($type, nrSettings::enabled(), true) && $overview->isAccessible(),
+			'menu'    => fn () => $overview !== null && $overview->isAccessible(),
 			'current' => fn () => $inOverview($overview),
 		];
 	};
@@ -32,7 +32,7 @@ foreach (nrSettings::TYPES as $type) {
 $areas['site'] = fn () => [
 	'current' => function ($current = null) use ($inOverview) {
 		if ($current !== 'site') return false;
-		foreach (nrSettings::enabled() as $type) {
+		foreach (nrSettings::TYPES as $type) {
 			if ($inOverview(nrPosts::overview($type))) return false;
 		}
 		return true;

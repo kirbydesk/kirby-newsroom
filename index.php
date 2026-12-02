@@ -19,8 +19,8 @@ if (class_exists('pwConfig')) {
 	// paging (on an overview where they should stand among its blocks)
 	pwConfig::register('pwposts', __DIR__ . '/blocks/posts/src/config');
 	// the overviews: made on the Website and in categories, one per type,
-	// their posts never in the menu (only the types switched on)
-	foreach (nrSettings::enabled() as $type) {
+	// their posts never in the menu
+	foreach (nrSettings::TYPES as $type) {
 		pwConfig::pageType($type, ['parents' => ['site', 'category'], 'menuChildren' => false, 'available' => fn () => !nrPosts::hasOverview($type)]);
 	}
 }
@@ -100,7 +100,7 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 		// of all, "blog:id" => "Blog · Name")
 		'newsroomCategories' => function (?string $only = null) {
 			$items = [];
-			$types = $only ? [$only] : nrSettings::enabled();
+			$types = $only ? [$only] : nrSettings::used();
 			foreach (nrPosts::overviews($types) as $overview) {
 				$type = $overview->intendedTemplate()->name();
 				foreach (nrPosts::categories($overview) as $id => $name) {

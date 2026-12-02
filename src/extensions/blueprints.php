@@ -175,7 +175,8 @@ foreach (nrSettings::TYPES as $type) {
 /* -------------- The block "Posts" --------------*/
 // (lazy: kirby-pagewizard, which brings pwBlueprint, loads after this plugin)
 $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
-	$types = nrSettings::enabled() ?: nrSettings::TYPES;
+	// (the types in use: with an overview)
+	$types = nrSettings::used();
 	$typeOption = fn ($type) => ['value' => $type, 'text' => ['*' => 'newsroom.' . $type]];
 	// (one type each: its look comes from that type's settings)
 	$sources = array_map($typeOption, $types);

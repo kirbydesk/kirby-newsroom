@@ -102,7 +102,7 @@ class nrPosts
 		if ($done) return '';
 		$done = true;
 		$css = '';
-		foreach (nrSettings::enabled() as $type) {
+		foreach (nrSettings::TYPES as $type) {
 			$s = nrSettings::type($type);
 			$vars = self::vars($type);
 			$css .= '[data-newsroom-type="' . $type . '"]{' . implode('', array_map(fn ($k, $v) => '--nr-' . $k . ':' . $v . ';', array_keys($vars), $vars)) . '}';

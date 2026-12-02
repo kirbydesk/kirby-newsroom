@@ -15,7 +15,7 @@
 					<k-tabs class="pw-block-view-tabs" :tab="tab" :tabs="tabButtons" />
 				</pw-portal>
 			</div>
-			<p v-if="tab !== 'settings'" class="pw-block-view-intro">{{ $t('newsroom.pw.' + tab + '.intro') }}</p>
+			<p class="pw-block-view-intro">{{ $t('newsroom.pw.' + tab + '.intro') }}</p>
 
 			<!-- the groups: cards of rows, as on the wizard's other pages -->
 			<section v-for="section in sections" :key="type + '-' + tab + '-' + section.key" class="pw-card-section">
@@ -55,7 +55,20 @@
 							@hover-var="hot = $event"
 							@update:overrides="inputNumber(row, $event)"
 						/>
-						<!-- a choice (one, or several: what a list shows) -->
+						<!-- one of several, switched on or off (what a list shows) -->
+						<div v-else-if="row.flag" :key="row.key + '-' + row.value" class="pw-field-row pw-active-row" :class="{ 'is-inactive': !(v[row.key] || []).includes(row.value) }">
+							<div class="k-input" data-type="text">
+								<span class="k-input-element pw-field-row-inner">
+									<div class="pw-field-row-label-col">
+										<label class="pw-field-row-label pw-active-label">{{ row.label }}</label>
+									</div>
+									<div class="pw-field-row-options">
+										<k-toggle-input :value="(v[row.key] || []).includes(row.value)" @input="toggleMulti({ key: row.key, options: flagOptions(row.key) }, row.value)" />
+									</div>
+								</span>
+							</div>
+						</div>
+						<!-- a choice -->
 						<div v-else :key="row.key" class="pw-field-row">
 							<div class="k-input" data-type="text">
 								<span class="k-input-element pw-field-row-inner">
@@ -63,10 +76,7 @@
 										<label class="pw-field-row-label">{{ row.label }}</label>
 									</div>
 									<div class="pw-field-row-options">
-										<span v-if="row.multiple" class="pw-pill" role="group">
-											<button v-for="option in row.options" :key="option.value" type="button" class="pw-tool" :aria-pressed="(v[row.key] || []).includes(option.value) ? 'true' : 'false'" @click="toggleMulti(row, option.value)">{{ option.text }}</button>
-										</span>
-										<k-toggles-input v-else :value="choiceValue(row)" :options="row.options" :grow="false" :required="true" @input="inputChoice(row, $event)" />
+										<k-toggles-input :value="choiceValue(row)" :options="row.options" :grow="false" :required="true" @input="inputChoice(row, $event)" />
 									</div>
 								</span>
 								<k-button v-if="isChanged(row)" class="pw-field-reset" :text="$t('prw.label.reset')" icon="undo" size="xs" variant="filled" @click="reset(row)" />
@@ -162,11 +172,10 @@ export default {
 		return {
 			types: ['blog', 'news'],
 			tabs: [
-				{ key: 'settings', icon: 'cog' },
 				{ key: 'list', icon: 'grid' },
 				{ key: 'head', icon: 'title' },
 			],
-			tab: 'settings',
+			tab: 'list',
 			theme: 'default',
 			values: null,
 			saved: 'null',
@@ -209,7 +218,10 @@ export default {
 
 			if (this.tab === 'list') {
 				return [
-					{ key: 'content', label: t('content'), rows: [choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), ...(this.v.listDisplay === 'cards' ? [perDevice({ key: 'columns', label: t('columns'), unit: '', step: 1, min: 1, max: 6 })] : []), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')]), { key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more', 'auto']))] },
+					{ key: 'content', label: t('content'), rows: [choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), ...(this.v.listDisplay === 'cards' ? [perDevice({ key: 'columns', label: t('columns'), unit: '', step: 1, min: 1, max: 6 })] : []), toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')]), { key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more', 'auto']))] },
+					// (what each post shows: a row each, switched on or off – as the
+					// wizard's variants)
+					{ key: 'show', label: t('listShow'), rows: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ key: 'listShow', value, label: this.$t('newsroom.show.' + value), flag: true })) },
 					{ key: 'images', label: t('images'), help: t('imageZoom.help'), rows: [choice('imageRatio', plain(['3/2', '4/3', '16/9', '1/1'])), rem('imageRadius', 3), toggle('imageZoom')] },
 					{ key: 'cards', label: t('cards'), rows: [toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [perDevice(rem('cardPadding', 3)), rem('cardRadius', 3)] : []), choice('titleSize', plain(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'])), ...(this.v.listLead ? [choice('leadTitleSize', plain(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']))] : [])] },
 					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'title', 'text', 'category', 'date', 'filter', 'filterText'], rows: [] },
@@ -219,6 +231,7 @@ export default {
 			}
 			if (this.tab === 'head') {
 				return [
+					{ key: 'address', label: t('address'), help: t('slugDate.help'), rows: [choice('slugDate', options('slugDate', ['none', 'year', 'month']))] },
 					{ key: 'arrangement', label: t('arrangement'), rows: [choice('headAlign', options('headAlign', ['left', 'center'])), choice('headWidth', options('headWidth', ['narrow', 'content', 'full'])), choice('headTitleSize', plain(['md', 'lg', 'xl', '2xl', '3xl']))] },
 					{ key: 'image', label: t('image'), rows: [choice('headImage', options('headImage', ['below', 'above', 'none'])), ...(this.v.headImage !== 'none' ? [choice('headImageRatio', plain(['21/9', '16/9', '3/2'])), rem('headImageRadius', 3)] : [])] },
 					// (shown or not and how, in one row each)
@@ -230,9 +243,7 @@ export default {
 					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['headCategory', 'headMeta'], rows: [] },
 				];
 			}
-			return [
-				{ key: 'general', label: t('general'), help: t('enabled.help'), rows: [toggle('enabled'), ...(this.v.enabled ? [choice('slugDate', options('slugDate', ['none', 'year', 'month']))] : [])] },
-			];
+			return [];
 		},
 		// the rows' labels for the wizard's value rows
 		labels() {
@@ -409,6 +420,10 @@ export default {
 			// (a row that also switches a part on and off: "none" switches it off)
 			if (row.show) return this.input(value === 'none' ? { [row.show]: false } : { [row.show]: true, [row.key]: value });
 			this.input({ [row.key]: row.bool ? value === 'true' : value });
+		},
+		// the values of a list's flags in their order (for toggleMulti)
+		flagOptions(key) {
+			return this.sections.flatMap((section) => section.rows).filter((row) => row.flag && row.key === key).map((row) => ({ value: row.value }));
 		},
 		toggleMulti(row, value) {
 			const list = this.v[row.key] || [];

@@ -85,7 +85,7 @@ return [
 				// ("this overview": the type of the page the block is on)
 				if ($source === 'page') {
 					$path = preg_replace('!^pages/!', '', (string) get('page', ''));
-					$source = nrPosts::type(kirby()->page(str_replace('+', '/', $path))) ?? (nrSettings::enabled()[0] ?? 'blog');
+					$source = nrPosts::type(kirby()->page(str_replace('+', '/', $path))) ?? nrSettings::used()[0];
 				}
 				$types  = [nrSettings::source($source)];
 				$limit  = max(1, min(24, (int) get('limit', 3)));

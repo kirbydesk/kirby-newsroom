@@ -2,8 +2,8 @@
 
 /**
  * The settings of the newsroom (Project Wizard › Newsroom), stored in
- * content/.projectwizard/newsroom.json: per type (blog, news) whether it is
- * on, the posts per page, paging, the date's format, the date in the
+ * content/.projectwizard/newsroom.json: per type (blog, news) the posts per
+ * page, paging, the date's format, the date in the
  * address, what a post's head and the overview's list show, and the look
  * of the posts in lists and of a post's head (with colours per variant).
  */
@@ -13,7 +13,6 @@ class nrSettings
 
 	public const TYPE_DEFAULTS = [
 		'blog' => [
-			'enabled'      => true,
 			'perPage'      => 9,
 			'paging'       => 'pages',
 			'dateFormat'   => 'long',
@@ -53,7 +52,6 @@ class nrSettings
 			'colors'       => [],
 		],
 		'news' => [
-			'enabled'      => true,
 			'perPage'      => 12,
 			'paging'       => 'pages',
 			'dateFormat'   => 'short',
@@ -164,17 +162,18 @@ class nrSettings
 		return self::get()[$type] ?? self::TYPE_DEFAULTS['blog'];
 	}
 
-	/** The types switched on */
-	public static function enabled(): array
+	/** The types in use: those with an overview (none yet: both) */
+	public static function used(): array
 	{
-		return array_values(array_filter(self::TYPES, fn ($type) => self::get()[$type]['enabled']));
+		static $used = null;
+		return $used ??= (array_values(array_filter(self::TYPES, fn ($type) => nrPosts::overview($type) !== null)) ?: self::TYPES);
 	}
 
-	/** A block's type: its own if switched on, else the first one that is */
+	/** A block's type: its own if in use, else the first one that is */
 	public static function source(?string $type): string
 	{
-		$enabled = self::enabled() ?: self::TYPES;
-		return in_array($type, $enabled, true) ? $type : $enabled[0];
+		$used = self::used();
+		return in_array($type, $used, true) ? $type : $used[0];
 	}
 
 	public static function save(array $changes): array
@@ -195,7 +194,6 @@ class nrSettings
 		$bool = fn ($v) => in_array($v, [true, 'true', 1, '1'], true);
 		$pick = fn ($v, array $allowed) => in_array($v, $allowed, true) ? $v : $allowed[0];
 		$out = [
-			'enabled'      => $bool($values['enabled']),
 			'perPage'      => max(1, min(60, (int) $values['perPage'])),
 			'paging'       => $pick($values['paging'], self::PAGING),
 			'dateFormat'   => $pick($values['dateFormat'], self::DATE_FORMATS),
