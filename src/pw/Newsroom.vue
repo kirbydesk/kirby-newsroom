@@ -67,7 +67,6 @@ export default {
 			const options = (key, list) => list.map((value) => ({ value, text: t(key + '.' + value) }));
 			return {
 				enabled: { type: 'toggle', label: t('enabled'), help: t('enabled.help'), width: '1/2' },
-				label: { type: 'text', label: t('label'), help: t('label.help'), placeholder: this.$t('newsroom.' + type), width: '1/2', disabled: !this.values[type].enabled },
 				perPage: { type: 'number', label: t('perPage'), min: 1, max: 60, width: '1/2', disabled: !this.values[type].enabled },
 				paging: { type: 'toggles', label: t('paging'), options: options('paging', ['pages', 'more']), width: '1/2', disabled: !this.values[type].enabled },
 				dateFormat: { type: 'toggles', label: t('dateFormat'), options: options('dateFormat', ['long', 'short', 'relative']), disabled: !this.values[type].enabled },

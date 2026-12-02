@@ -3,7 +3,7 @@
 /**
  * The settings of the newsroom (Project Wizard › Newsroom), stored in
  * content/.projectwizard/newsroom.json: per type (blog, news) whether it is
- * on, its name in the Panel, the posts per page, paging, the date's format,
+ * on, the posts per page, paging, the date's format,
  * the date in the address and what a post's head shows.
  */
 class nrSettings
@@ -13,7 +13,6 @@ class nrSettings
 	public const TYPE_DEFAULTS = [
 		'blog' => [
 			'enabled'    => true,
-			'label'      => '',
 			'perPage'    => 9,
 			'paging'     => 'pages',
 			'dateFormat' => 'long',
@@ -23,7 +22,6 @@ class nrSettings
 		],
 		'news' => [
 			'enabled'    => true,
-			'label'      => '',
 			'perPage'    => 12,
 			'paging'     => 'pages',
 			'dateFormat' => 'short',
@@ -93,7 +91,6 @@ class nrSettings
 		$pick = fn ($v, array $allowed) => in_array($v, $allowed, true) ? $v : $allowed[0];
 		return [
 			'enabled'      => $bool($values['enabled']),
-			'label'        => trim((string) $values['label']),
 			'perPage'      => max(1, min(60, (int) $values['perPage'])),
 			'paging'       => $pick($values['paging'], self::PAGING),
 			'dateFormat'   => $pick($values['dateFormat'], self::DATE_FORMATS),

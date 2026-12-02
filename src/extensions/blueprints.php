@@ -7,15 +7,9 @@
  * the Pagewizard blocks and properties.
  */
 
-$label = function (string $type, bool $post) {
-	$own = nrSettings::type($type)['label'];
-	if ($own !== '' && !$post) return $own;
-	return 'newsroom.' . $type . ($post ? '.post' : '');
-};
-
-$overview = fn (string $type) => function () use ($type, $label) {
+$overview = fn (string $type) => function () use ($type) {
 	return [
-		'title'      => $label($type, false),
+		'title'      => 'newsroom.' . $type . '.overview',
 		'icon'       => $type === 'news' ? 'megaphone' : 'edit',
 		'navigation' => true,
 		'options'    => [
@@ -86,9 +80,9 @@ $overview = fn (string $type) => function () use ($type, $label) {
 	];
 };
 
-$post = fn (string $type) => function () use ($type, $label) {
+$post = fn (string $type) => function () use ($type) {
 	return [
-		'title'      => $label($type, true),
+		'title'      => 'newsroom.' . $type . '.post',
 		'icon'       => 'file',
 		'num'        => 'date',
 		'navigation' => ['status' => 'all', 'template' => [$type . '-post']],
