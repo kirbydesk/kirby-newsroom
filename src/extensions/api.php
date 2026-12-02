@@ -71,10 +71,10 @@ return [
 				}
 				$types  = $source === 'all' ? nrSettings::enabled() : [$source];
 				$limit  = max(1, min(24, (int) get('limit', 3)));
-				$selection = (string) get('selection', 'latest');
+				$selection = get('selection') === 'manual' ? 'manual' : 'latest';
 				$posts = $selection === 'manual'
 					? kirby()->site()->newsroomPosts()->filter(fn ($p) => in_array($p->uuid()->toString(), (array) get('posts', []), true) || in_array($p->id(), (array) get('posts', []), true))
-					: nrPosts::posts(['types' => $types, 'category' => $selection === 'latest' ? get('category') : null, 'featured' => $selection === 'featured', 'limit' => $limit]);
+					: nrPosts::posts(['types' => $types, 'category' => get('category'), 'limit' => $limit]);
 				$out = [];
 				foreach ($posts as $post) {
 					$image = $post->content()->get('teaserImage')->toFile();

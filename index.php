@@ -18,10 +18,10 @@ if (class_exists('pwConfig')) {
 	// the block: some posts on any page, or all of them with filter and
 	// paging (on an overview where they should stand among its blocks)
 	pwConfig::register('pwposts', __DIR__ . '/blocks/posts/src/config');
-	// the overviews: made on the Website and in categories, their posts
-	// never in the menu (only the types switched on)
+	// the overviews: made on the Website and in categories, one per type,
+	// their posts never in the menu (only the types switched on)
 	foreach (nrSettings::enabled() as $type) {
-		pwConfig::pageType($type, ['parents' => ['site', 'category'], 'menuChildren' => false]);
+		pwConfig::pageType($type, ['parents' => ['site', 'category'], 'menuChildren' => false, 'available' => fn () => !nrPosts::hasOverview($type)]);
 	}
 }
 
@@ -60,21 +60,54 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 		'de' => require __DIR__ . '/src/i18n/de.php',
 	],
 	'api'          => require __DIR__ . '/src/extensions/api.php',
+	'hooks'        => [
+		// one overview per type (also when not made through the choice)
+		// the categories: an id for each new one (and the older ones)
+		'page.update:after' => function (Page $newPage) {
+			if (!nrPosts::isOverview($newPage)) return;
+			$rows = nrPosts::categoryIds($newPage->content()->get('categories')->yaml());
+			if ($rows !== null) {
+				kirby()->impersonate('kirby', fn () => $newPage->update(['categories' => $rows]));
+			}
+		},
+		'page.create:before' => function (Page $page) {
+			$type = $page->intendedTemplate()->name();
+			if (nrPosts::isOverview($page) && nrPosts::hasOverview($type)) {
+				throw new \Kirby\Exception\DuplicateException(t('newsroom.overview.exists.' . $type));
+			}
+		},
+	],
+
+	'pageMethods' => [
+		// a post in its overview's lists: category and date
+		'newsroomInfo' => function () {
+			$time = nrPosts::time($this);
+			return implode(' · ', array_filter([nrPosts::category($this), $time ? date('d.m.Y', $time) : null]));
+		},
+		// a post's choice: the categories of its overview, by their id
+		'newsroomCategories' => function () {
+			$items = [];
+			foreach (nrPosts::categories($this->parent()) as $id => $name) {
+				$items[] = ['value' => (string) $id, 'text' => $name];
+			}
+			return \Kirby\Cms\Structure::factory($items, ['parent' => $this]);
+		},
+	],
 
 	'siteMethods' => [
 		// all posts (also drafts and planned ones), for choosing them by hand
 		'newsroomPosts' => function () {
 			return $this->index(true)->filter(fn ($page) => nrPosts::isPost($page))->sortBy(fn ($post) => nrPosts::time($post) ?? 0, 'desc');
 		},
-		// the categories of all overviews: "blog:slug" => "Blog · Name"
+		// the categories of all overviews: "blog:id" => "Blog · Name"
 		'newsroomCategories' => function () {
 			$items = [];
 			$types = nrSettings::enabled();
 			foreach (nrPosts::overviews($types) as $overview) {
 				$type = $overview->intendedTemplate()->name();
-				foreach (nrPosts::categories($overview) as $slug => $name) {
+				foreach (nrPosts::categories($overview) as $id => $name) {
 					$items[] = [
-						'value' => $type . ':' . $slug,
+						'value' => $type . ':' . $id,
 						'text'  => count($types) > 1 ? t('newsroom.' . $type) . ' · ' . $name : $name,
 					];
 				}

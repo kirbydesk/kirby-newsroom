@@ -33,7 +33,7 @@ $overview = fn (string $type) => function () use ($type) {
 								'layout'    => 'list',
 								'image'     => ['query' => 'page.teaserImage.toFile', 'cover' => true],
 								'text'      => '{{ page.title }}',
-								'info'      => '{{ page.date.toDate("d.m.Y") }}{{ page.featured.isTrue ? " · ★" : "" }}',
+								'info'      => '{{ page.newsroomInfo }}',
 								'limit'     => 30,
 							],
 						],
@@ -47,13 +47,7 @@ $overview = fn (string $type) => function () use ($type) {
 								'status'    => 'draft',
 								'templates' => [$type . '-post'],
 								'text'      => '{{ page.title }}',
-							],
-							'unlisted' => [
-								'label'     => 'newsroom.section.unlisted',
-								'type'      => 'pages',
-								'status'    => 'unlisted',
-								'templates' => [$type . '-post'],
-								'text'      => '{{ page.title }}',
+								'info'      => '{{ page.newsroomInfo }}',
 							],
 						],
 					],
@@ -68,9 +62,12 @@ $overview = fn (string $type) => function () use ($type) {
 						'label'  => 'newsroom.field.categories',
 						'help'   => 'newsroom.field.categories.help',
 						'type'   => 'structure',
+						// (the id: given on saving, fixed – the posts keep their
+						// category when it is renamed)
+						'columns' => ['name' => true],
 						'fields' => [
-							'name' => ['label' => 'newsroom.field.category.name', 'type' => 'text', 'required' => true, 'width' => '1/2'],
-							'slug' => ['label' => 'newsroom.field.category.slug', 'help' => 'newsroom.field.category.slug.help', 'type' => 'slug', 'sync' => 'name', 'required' => true, 'width' => '1/2'],
+							'name' => ['label' => 'newsroom.field.category.name', 'type' => 'text', 'required' => true],
+							'id'   => ['type' => 'hidden'],
 						],
 					],
 				],
@@ -85,8 +82,12 @@ $post = fn (string $type) => function () use ($type) {
 		'title'      => 'newsroom.' . $type . '.post',
 		'icon'       => 'file',
 		'num'        => 'date',
+		// a post is a draft or out (in the lists, from its date on): sorted by
+		// its date, so "unlisted" has no use
+		'status'     => ['draft' => true, 'listed' => true],
 		'navigation' => ['status' => 'all', 'template' => [$type . '-post']],
-		'options'    => ['changeTemplate' => false],
+		// (only ever below its overview)
+		'options'    => ['changeTemplate' => false, 'move' => false],
 		// a new post: its date asked for, the year (and month) in front of
 		// its address – so "Christmas party" stays unique year by year
 		'create'     => array_filter([
@@ -108,19 +109,10 @@ $post = fn (string $type) => function () use ($type) {
 							'date' => [
 								'label'    => 'newsroom.field.date',
 								'type'     => 'date',
-								'time'     => ['step' => 5],
+								'time'     => ['step' => 1],
 								'default'  => 'now',
 								'required' => true,
-								'width'    => '1/2',
 								'help'     => 'newsroom.field.date.help',
-								'translate' => false,
-							],
-							'author' => [
-								'label'    => 'newsroom.field.author',
-								'type'     => 'users',
-								'multiple' => false,
-								'default'  => true,
-								'width'    => '1/2',
 								'translate' => false,
 							],
 							'teaser' => [
@@ -129,27 +121,18 @@ $post = fn (string $type) => function () use ($type) {
 								'buttons'   => false,
 								'size'      => 'small',
 								'maxlength' => 300,
-								'help'      => 'newsroom.field.teaser.help',
 							],
 							'category' => [
 								'label'     => 'newsroom.field.category',
 								'type'      => 'select',
-								'width'     => '1/2',
 								'translate' => false,
 								'options'   => [
 									'type'  => 'query',
-									'query' => 'page.parent.categories.toStructure',
-									'text'  => '{{ item.name }}',
-									'value' => '{{ item.slug }}',
+									'query' => 'page.newsroomCategories',
+									'text'  => '{{ item.text }}',
+									'value' => '{{ item.value }}',
 								],
 								'help'      => 'newsroom.field.category.help',
-							],
-							'featured' => [
-								'label'     => 'newsroom.field.featured',
-								'type'      => 'toggle',
-								'text'      => 'newsroom.field.featured.text',
-								'width'     => '1/2',
-								'translate' => false,
 							],
 						],
 					],
@@ -164,7 +147,13 @@ $post = fn (string $type) => function () use ($type) {
 								'image'     => ['cover' => true, 'ratio' => '3/2'],
 								'uploads'   => 'pwImage',
 								'query'     => 'page.images',
-								'help'      => 'newsroom.field.image.help',
+								'translate' => false,
+							],
+							'author' => [
+								'label'    => 'newsroom.field.author',
+								'type'     => 'users',
+								'multiple' => false,
+								'default'  => true,
 								'translate' => false,
 							],
 						],
@@ -214,7 +203,6 @@ $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
 					'default' => 'latest',
 					'options' => [
 						['value' => 'latest',   'text' => ['*' => 'newsroom.selection.latest']],
-						['value' => 'featured', 'text' => ['*' => 'newsroom.selection.featured']],
 						['value' => 'manual',   'text' => ['*' => 'newsroom.selection.manual']],
 					],
 					'width'   => '1/2',
@@ -248,7 +236,7 @@ $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
 					'when'    => ['selection' => 'latest'],
 				],
 				// all posts: after the number the next ones by page numbers or
-				// "Load more", with the visitors' filter and the featured one on top
+				// "Load more", with the visitors' filter and the newest large on top
 				'all' => [
 					'label'   => 'newsroom.field.all',
 					'type'    => 'toggle',

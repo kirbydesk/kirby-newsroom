@@ -1,7 +1,7 @@
 <?php
 /**
  * The block "Posts": its intro (tagline, heading, text), then the posts –
- * the latest (of a category), the featured ones or chosen by hand – and
+ * the latest (of a category) or chosen by hand – and
  * a link to all of them. Or all posts, page by page ("Show all posts").
  */
 $config   = pwConfig::load('pwposts');
@@ -18,12 +18,13 @@ if (!empty($settings['editor']))  snippet('editor', ['content' => $block]);
 $source    = $block->source()->or('blog')->value();
 $types     = $source === 'all' ? nrSettings::enabled() : [$source];
 $limit     = max(1, (int) $block->limit()->or(3)->value());
-$selection = $block->selection()->or('latest')->value();
+// ("featured" of older blocks: the latest)
+$selection = $block->selection()->value() === 'manual' ? 'manual' : 'latest';
 
 $show = $block->show()->isNotEmpty() ? $block->show()->split(',') : ['image', 'date', 'category', 'teaser'];
 $display = $block->display()->or('cards')->value();
 
-// all posts: page by page, with the visitors' filter and the featured one on top
+// all posts: page by page, with the visitors' filter and the newest large on top
 if ($selection === 'latest' && $block->all()->toBool()) {
 	snippet('newsroom/list', [
 		'types'    => $types,
@@ -46,7 +47,6 @@ if ($selection === 'manual') {
 	$posts = nrPosts::posts([
 		'types'    => $types,
 		'category' => $selection === 'latest' ? $block->category()->value() : null,
-		'featured' => $selection === 'featured',
 		'exclude'  => nrPosts::isPost($block->parent()) ? [$block->parent()->id()] : [],
 		'limit'    => $limit,
 	]);

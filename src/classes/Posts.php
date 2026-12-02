@@ -41,11 +41,18 @@ class nrPosts
 		return $all->filter(fn ($page) => in_array($page->intendedTemplate()->name(), $types, true));
 	}
 
-	/** Whether a post is out (its date reached) */
+	/** Whether there is an overview of a type already (drafts too) */
+	public static function hasOverview(string $type): bool
+	{
+		return site()->index(true)->filter(fn ($page) => $page->intendedTemplate()->name() === $type)->isNotEmpty();
+	}
+
+	/** Whether a post is out (its date reached; a minute early, as the Panel
+	 *  rounds "now" of a new post to the nearest minute) */
 	public static function isPublished(Page $post): bool
 	{
 		$time = self::time($post);
-		return $time === null || $time <= time();
+		return $time === null || $time <= time() + 60;
 	}
 
 	public static function time(Page $post): ?int
@@ -56,7 +63,7 @@ class nrPosts
 
 	/**
 	 * The posts to show, newest first. Options: types (["blog", "news"]),
-	 * category (its slug), featured (only those), exclude (ids), limit.
+	 * category ("blog:id" or its id), exclude (ids), limit.
 	 */
 	public static function posts(array $options = []): Pages
 	{
@@ -71,9 +78,6 @@ class nrPosts
 			[$catType, $catSlug] = str_contains($options['category'], ':') ? explode(':', $options['category'], 2) : [null, $options['category']];
 			$posts = $posts->filter(fn ($post) => $post->content()->get('category')->value() === $catSlug && ($catType === null || self::type($post) === $catType));
 		}
-		if (!empty($options['featured'])) {
-			$posts = $posts->filter(fn ($post) => $post->content()->get('featured')->toBool());
-		}
 		if (!empty($options['exclude'])) {
 			$posts = $posts->not(...(array) $options['exclude']);
 		}
@@ -81,24 +85,59 @@ class nrPosts
 		return !empty($options['limit']) ? $posts->limit((int) $options['limit']) : $posts;
 	}
 
-	/** The categories of an overview: slug => name */
+	/** The categories of an overview: id => name (the id fixed, older ones: their slug) */
 	public static function categories(?Page $overview): array
 	{
 		if ($overview === null) return [];
 		$out = [];
 		foreach ($overview->content()->get('categories')->toStructure() as $item) {
-			$slug = trim((string) $item->content()->get('slug')->value());
-			if ($slug !== '') $out[$slug] = (string) $item->content()->get('name')->value() ?: $slug;
+			$id = trim((string) $item->content()->get('id')->or($item->content()->get('slug'))->value());
+			if ($id !== '') $out[$id] = (string) $item->content()->get('name')->value() ?: $id;
 		}
 		return $out;
+	}
+
+	/** A category's part of the filter's address: from its name (id => slug) */
+	public static function categorySlugs(array $categories): array
+	{
+		$out = [];
+		foreach ($categories as $id => $name) {
+			$slug = \Kirby\Toolkit\Str::slug($name) ?: $id;
+			while (in_array($slug, $out, true)) $slug .= '-' . count($out);
+			$out[$id] = $slug;
+		}
+		return $out;
+	}
+
+	/**
+	 * The categories' rows with an id each: new ones get one from their name
+	 * (unique), older ones their slug. Null when all have one already.
+	 */
+	public static function categoryIds(array $rows): ?array
+	{
+		$taken = array_filter(array_map(fn ($row) => $row['id'] ?? $row['slug'] ?? null, $rows));
+		$changed = false;
+		foreach ($rows as &$row) {
+			if (!empty($row['id'])) continue;
+			$id = $row['slug'] ?? null;
+			if (empty($id)) {
+				$base = \Kirby\Toolkit\Str::slug((string) ($row['name'] ?? '')) ?: 'category';
+				$id = $base;
+				for ($n = 2; in_array($id, $taken, true); $n++) $id = $base . '-' . $n;
+			}
+			$taken[] = $row['id'] = $id;
+			unset($row['slug']);
+			$changed = true;
+		}
+		return $changed ? $rows : null;
 	}
 
 	/** A post's category: its name (null: none) */
 	public static function category(Page $post): ?string
 	{
-		$slug = $post->content()->get('category')->value();
-		if (!$slug) return null;
-		return self::categories($post->parent())[$slug] ?? null;
+		$id = $post->content()->get('category')->value();
+		if (!$id) return null;
+		return self::categories($post->parent())[$id] ?? null;
 	}
 
 	/** A post's author: the user's name (null: none or not shown) */
