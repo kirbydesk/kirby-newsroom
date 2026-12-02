@@ -107,11 +107,17 @@ return [
 				$colors   = nrSettings::colors($type, (string) get('theme', 'default'));
 				$vars     = [];
 				foreach (nrPosts::vars($type) as $key => $value) $vars['--nr-' . $key] = $value;
+				// (the values per device: the Panel's width picks them)
+				$devices = [];
+				foreach (['lg', 'xl'] as $device) {
+					foreach (nrPosts::deviceVars($type, $device) as $key => $value) $devices[$device]['--nr-' . $key] = $value;
+				}
 				return [
 					'posts' => $out,
 					'type'  => $type,
 					'tile'  => nrSettings::type($type)['cardTile'],
 					'vars'  => $vars + nrPosts::colorVars($colors),
+					'devices' => $devices,
 				];
 			},
 		],

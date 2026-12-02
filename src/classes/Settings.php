@@ -30,11 +30,13 @@ class nrSettings
 			'imageRadius'  => 0.5,
 			'imageZoom'    => true,
 			'cardTile'     => true,
-			'cardPadding'  => 0.75,
+			'cardPadding'  => ['default' => 0.75, 'lg' => 1, 'xl' => 1],
 			'cardRadius'   => 0.5,
-			'titleSize'    => 1.25,
-			'gap'          => 2,
-			'leadGap'      => 2.5,
+			'titleSize'    => 'sm',
+			'leadTitleSize' => 'lg',
+			'gap'          => ['default' => 1.5, 'lg' => 2, 'xl' => 2],
+			'leadGap'      => ['default' => 2, 'lg' => 2.5, 'xl' => 2.5],
+			'columns'      => ['default' => 1, 'lg' => 2, 'xl' => 3],
 			'filterStyle'  => 'pills',
 			'pagingStyle'  => 'boxes',
 			// the look of a post's head
@@ -66,11 +68,13 @@ class nrSettings
 			'imageRadius'  => 0.25,
 			'imageZoom'    => false,
 			'cardTile'     => false,
-			'cardPadding'  => 0.75,
+			'cardPadding'  => ['default' => 0.75, 'lg' => 0.75, 'xl' => 0.75],
 			'cardRadius'   => 0.25,
-			'titleSize'    => 1.05,
-			'gap'          => 1.5,
-			'leadGap'      => 2,
+			'titleSize'    => 'xs',
+			'leadTitleSize' => 'md',
+			'gap'          => ['default' => 1.25, 'lg' => 1.5, 'xl' => 1.5],
+			'leadGap'      => ['default' => 1.5, 'lg' => 2, 'xl' => 2],
+			'columns'      => ['default' => 1, 'lg' => 3, 'xl' => 4],
 			'filterStyle'  => 'underline',
 			'pagingStyle'  => 'text',
 			'headAlign'       => 'left',
@@ -89,6 +93,9 @@ class nrSettings
 	/** The choices (the first: the fallback) */
 	public const CHOICES = [
 		'listDisplay'    => ['cards', 'list', 'compact'],
+		// (the heading's size steps, Elements › Heading)
+		'titleSize'      => ['sm', 'xs', 'md', 'lg', 'xl', '2xl', '3xl'],
+		'leadTitleSize'  => ['lg', 'xs', 'sm', 'md', 'xl', '2xl', '3xl'],
 		'imageRatio'     => ['3/2', '4/3', '16/9', '1/1'],
 		'filterStyle'    => ['pills', 'underline', 'text'],
 		'pagingStyle'    => ['boxes', 'text'],
@@ -102,15 +109,18 @@ class nrSettings
 		'headCategory'   => ['above', 'date'],
 	];
 	public const SHOW    = ['image', 'date', 'category', 'author', 'teaser'];
-	public const LENGTHS = ['imageRadius' => 3, 'cardPadding' => 3, 'cardRadius' => 3, 'titleSize' => 4, 'gap' => 6, 'leadGap' => 6, 'headImageRadius' => 3];
-	public const COLORS  = ['tile', 'category', 'date', 'filter', 'headCategory', 'headMeta'];
+	public const LENGTHS = ['imageRadius' => 3, 'cardRadius' => 3, 'headImageRadius' => 3];
+	/** Values per device (phone, tablet from 1024 px, desktop from 1280 px): their largest */
+	public const RESPONSIVE = ['cardPadding' => 3, 'gap' => 6, 'leadGap' => 6, 'columns' => 6];
+	public const DEVICES    = ['default', 'lg', 'xl'];
+	public const COLORS  = ['tile', 'title', 'text', 'category', 'date', 'filter', 'headCategory', 'headMeta'];
 
 	/** The colours' start per variant (as the blocks' own: light variants, then dark ones) */
 	public const COLOR_DEFAULTS = [
-		'default'  => ['tile' => '#F5F5F5', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
-		'variant'  => ['tile' => '#FFFFFF', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
-		'variant2' => ['tile' => '#FFFFFF1A', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
-		'variant3' => ['tile' => '#FFFFFF1A', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
+		'default'  => ['tile' => '#F5F5F5', 'title' => '#262626', 'text' => '#262626', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
+		'variant'  => ['tile' => '#FFFFFF', 'title' => '#262626', 'text' => '#262626', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
+		'variant2' => ['tile' => '#FFFFFF1A', 'title' => '#FFFFFF', 'text' => '#FFFFFF', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
+		'variant3' => ['tile' => '#FFFFFF1A', 'title' => '#FFFFFF', 'text' => '#FFFFFF', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
 	];
 
 	/** A type's colours of a variant: the start, its own ones over it */
@@ -204,6 +214,14 @@ class nrSettings
 		}
 		foreach (self::LENGTHS as $key => $max) {
 			$out[$key] = round(max(0, min($max, (float) $values[$key])), 2);
+		}
+		// (per device; a single value of older settings: for all)
+		foreach (self::RESPONSIVE as $key => $max) {
+			$given = is_array($values[$key]) ? $values[$key] : array_fill_keys(self::DEVICES, $values[$key]);
+			foreach (self::DEVICES as $device) {
+				$value = (float) ($given[$device] ?? self::TYPE_DEFAULTS[$type][$key][$device]);
+				$out[$key][$device] = $key === 'columns' ? (int) max(1, min($max, $value)) : round(max(0, min($max, $value)), 2);
+			}
 		}
 		// colours: per variant, hex values only
 		$out['colors'] = [];

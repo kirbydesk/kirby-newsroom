@@ -49,6 +49,9 @@
 							:overrides="numberOverrides(row)"
 							:show-only="[row.key]"
 							:hide-section-headers="true"
+							:guides="guides && guides[row.key] ? { [row.key]: guides[row.key] } : null"
+							:bp="row.responsive ? rowDevice() : null"
+							@update:bp="device = $event"
 							@update:overrides="inputNumber(row, $event)"
 						/>
 						<!-- a choice (one, or several: what a list shows) -->
@@ -78,7 +81,9 @@
 			<div class="nr-pw-portal">
 				<pw-portal to=".pw-wizard .pw-preview-column">
 					<div class="nr-pw-preview">
-						<pw-block-panel-preview type="pwposts" :content="{ theme }">
+						<!-- (the wizard's switches above it: grid, device, variant – the
+						     variant the same as the colours' card) -->
+						<pw-block-panel-preview type="pwposts" :content="{ theme }" switches grid :picked-theme="theme" @theme="theme = $event" @grid="grid = $event" @device="device = $event" :picked-device="device">
 							<div class="nr-pw-site" :data-style="theme" :data-newsroom-type="type" :style="vars">
 								<!-- a post's head -->
 								<template v-if="tab === 'head'">
@@ -167,6 +172,9 @@ export default {
 			sample: { posts: [], categories: [], author: {}, themes: [] },
 			// the wizard's preview data (the variants and their colours)
 			preview: null,
+			// the preview's guides on, its device (the values per device)
+			grid: false,
+			device: 'xl',
 		};
 	},
 	computed: {
@@ -193,14 +201,16 @@ export default {
 			const choice = (key, opts, label = t(key)) => ({ key, label, options: opts });
 			const toggle = (key, label = t(key), texts = null) => ({ key, label, bool: true, options: texts ? [{ value: 'false', text: texts[0] }, { value: 'true', text: texts[1] }] : onOff });
 			const rem = (key, max, label = t(key)) => ({ key, label, unit: 'rem', step: 0.05, min: 0, max });
+			// (per device: phone, tablet, desktop)
+			const perDevice = (row) => ({ ...row, responsive: true });
 
 			if (this.tab === 'list') {
 				return [
 					{ key: 'content', label: t('content'), rows: [choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')]), { key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more', 'auto']))] },
 					{ key: 'images', label: t('images'), help: t('imageZoom.help'), rows: [choice('imageRatio', plain(['3/2', '4/3', '16/9', '1/1'])), rem('imageRadius', 3), toggle('imageZoom')] },
-					{ key: 'cards', label: t('cards'), rows: [toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [rem('cardPadding', 3), rem('cardRadius', 3)] : []), rem('titleSize', 4)] },
-					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'category', 'date', 'filter'], rows: [] },
-					{ key: 'spacing', label: t('spacing'), rows: [rem('gap', 6), rem('leadGap', 6)] },
+					{ key: 'cards', label: t('cards'), rows: [...(this.v.listDisplay === 'cards' ? [perDevice({ key: 'columns', label: t('columns'), unit: '', step: 1, min: 1, max: 6 })] : []), toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [perDevice(rem('cardPadding', 3)), rem('cardRadius', 3)] : []), choice('titleSize', plain(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'])), ...(this.v.listLead ? [choice('leadTitleSize', plain(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']))] : [])] },
+					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'title', 'text', 'category', 'date', 'filter'], rows: [] },
+					{ key: 'spacing', label: t('spacing'), rows: [perDevice(rem('gap', 6)), ...(this.v.listLead ? [perDevice(rem('leadGap', 6))] : [])] },
 					{ key: 'filterPaging', label: t('filterPaging'), rows: [choice('filterStyle', options('filterStyle', ['pills', 'underline', 'text'])), choice('pagingStyle', options('pagingStyle', ['boxes', 'text']))] },
 				];
 			}
@@ -232,6 +242,14 @@ export default {
 		},
 		tabButtons() {
 			return this.tabs.map((t) => ({ name: t.key, icon: t.icon, label: this.$t('newsroom.pw.tab.' + t.key), click: () => { this.tab = t.key; } }));
+		},
+		// the guides (preview's grid on): each spacing a colour, in the order
+		// of the rows – as the wizard's block pages
+		guides() {
+			if (!this.grid) return null;
+			const palette = ['255, 0, 170', '0, 170, 255', '130, 80, 255', '0, 180, 90', '255, 140, 0', '0, 150, 136', '215, 160, 0'];
+			const keys = this.sections.flatMap((section) => section.rows).map((row) => row.key).filter((key) => ['cardPadding', 'gap', 'leadGap'].includes(key));
+			return Object.fromEntries(keys.map((key, i) => [key, palette[i % palette.length]]));
 		},
 		// the variants switched on (the wizard's preview data)
 		themes() {
@@ -267,16 +285,19 @@ export default {
 			const v = this.v;
 			const rem = (n) => n + 'rem';
 			const colors = { ...((this.sample.colors || {})[this.theme] || {}), ...((v.colors || {})[this.theme] || {}) };
-			const names = { tile: 'tile', category: 'category', date: 'date', filter: 'filter', headCategory: 'head-category', headMeta: 'head-meta' };
+			const names = { tile: 'tile', title: 'title', text: 'text', category: 'category', date: 'date', filter: 'filter', headCategory: 'head-category', headMeta: 'head-meta' };
 			return {
 				'--nr-image-ratio': v.imageRatio,
 				'--nr-image-radius': rem(v.imageRadius),
 				'--nr-zoom': v.imageZoom ? 1.03 : 1,
-				'--nr-card-padding': rem(v.cardTile ? v.cardPadding : 0),
+				'--nr-card-padding': rem(v.cardTile ? this.at(v.cardPadding) : 0),
+				'--nr-columns': this.at(v.columns),
 				'--nr-card-radius': rem(v.cardRadius),
-				'--nr-title-size': rem(v.titleSize),
-				'--nr-gap': rem(v.gap),
-				'--nr-lead-gap': rem(v.leadGap),
+				'--nr-title-size': 'var(--heading-size-' + v.titleSize + ')',
+				'--nr-lead-title-size': 'var(--heading-size-' + v.leadTitleSize + ')',
+				'--nr-gap': rem(this.at(v.gap)),
+				'--nr-lead-gap': rem(this.at(v.leadGap)),
+				...Object.fromEntries(Object.entries(this.guides || {}).map(([key, rgb]) => ['--nrg-' + key, 'rgba(' + rgb + ', 0.9)'])),
 				'--nr-head-image-ratio': v.headImageRatio,
 				'--nr-head-image-radius': rem(v.headImageRadius),
 				...Object.fromEntries(Object.entries(colors).filter(([, color]) => color).map(([key, color]) => ['--nr-' + names[key], color])),
@@ -338,19 +359,40 @@ export default {
 		// a number row: its value with the unit for the wizard's row, a value
 		// of its own only where it differs from the start
 		numberDefaults(row) {
-			return { values: { vars: { [row.key]: { value: this.defaults[row.key] + row.unit, unit: row.unit, step: row.step, min: row.min, max: row.max } } } };
+			const d = this.defaults[row.key];
+			const def = row.responsive ? { default: d.default + row.unit, lg: d.lg + row.unit, xl: d.xl + row.unit } : { value: d + row.unit };
+			return { values: { vars: { [row.key]: { ...def, unit: row.unit, step: row.step, min: row.min, max: row.max } } } };
 		},
 		numberOverrides(row) {
-			return this.v[row.key] === this.defaults[row.key] ? {} : { [row.key]: this.v[row.key] + row.unit };
+			const v = this.v[row.key];
+			const d = this.defaults[row.key];
+			if (!row.responsive) return v === d ? {} : { [row.key]: v + row.unit };
+			const own = Object.fromEntries(['default', 'lg', 'xl'].filter((bp) => v[bp] !== d[bp]).map((bp) => [bp, v[bp] + row.unit]));
+			return Object.keys(own).length ? { [row.key]: own } : {};
 		},
 		inputNumber(row, overrides) {
-			const value = overrides[row.key] !== undefined ? parseFloat(overrides[row.key]) : this.defaults[row.key];
-			this.input({ [row.key]: isNaN(value) ? this.defaults[row.key] : value });
+			const d = this.defaults[row.key];
+			const num = (value, fallback) => {
+				const n = parseFloat(value);
+				return isNaN(n) ? fallback : n;
+			};
+			if (!row.responsive) return this.input({ [row.key]: overrides[row.key] !== undefined ? num(overrides[row.key], d) : d });
+			const own = overrides[row.key] || {};
+			this.input({ [row.key]: Object.fromEntries(['default', 'lg', 'xl'].map((bp) => [bp, own[bp] !== undefined ? num(own[bp], d[bp]) : d[bp]])) });
 		},
 		// the colours: one value per variant, the start as the blocks' own
 		colorDefaults(keys) {
 			const start = this.sample.colors || {};
 			return { colors: { colors: Object.fromEntries(keys.map((key) => [key, Object.fromEntries(this.themes.map((t) => [t, (start[t] || start.default || {})[key] || '']))])) } };
+		},
+		// the rows' device (phone, tablet, desktop) by the preview's
+		rowDevice() {
+			return ['lg', 'xl'].includes(this.device) ? this.device : 'default';
+		},
+		// a value per device at the preview's device (phone: the first)
+		at(value) {
+			if (!value || typeof value !== 'object') return value;
+			return value[['lg', 'xl'].includes(this.device) ? this.device : 'default'];
 		},
 		choiceValue(row) {
 			if (row.show && !this.v[row.show]) return 'none';
@@ -459,11 +501,11 @@ export default {
 	text-transform: var(--heading-text-transform, none);
 	line-height: var(--heading-line-height, 1.1);
 }
-.nr-pw-site h1[data-heading-size="md"] { font-size: 1.5rem; }
-.nr-pw-site h1[data-heading-size="lg"] { font-size: 2rem; }
-.nr-pw-site h1[data-heading-size="xl"] { font-size: 2.5rem; }
-.nr-pw-site h1[data-heading-size="2xl"] { font-size: 3rem; }
-.nr-pw-site h1[data-heading-size="3xl"] { font-size: 3.75rem; }
+.nr-pw-site h1[data-heading-size="md"] { font-size: var(--heading-size-md, 1.5rem); }
+.nr-pw-site h1[data-heading-size="lg"] { font-size: var(--heading-size-lg, 2rem); }
+.nr-pw-site h1[data-heading-size="xl"] { font-size: var(--heading-size-xl, 2.5rem); }
+.nr-pw-site h1[data-heading-size="2xl"] { font-size: var(--heading-size-2xl, 3rem); }
+.nr-pw-site h1[data-heading-size="3xl"] { font-size: var(--heading-size-3xl, 3.75rem); }
 .nr-pw-site [data-newsroom-thumb] img,
 .nr-pw-site [data-newsroom-image] img {
 	display: block;
@@ -476,6 +518,21 @@ export default {
 }
 .nr-pw-site [data-display="lead"] [data-newsroom-thumb] {
 	aspect-ratio: 16 / 10;
+}
+/* the guides (the preview's grid on): lines around each spacing in its
+   row's colour – between the posts, below the newest, inside a tile */
+.nr-pw-site [data-newsroom-item] {
+	outline: 1px solid var(--nrg-gap, transparent);
+}
+.nr-pw-site [data-display="lead"] [data-newsroom-item] {
+	outline: 0;
+	box-shadow: 0 1px 0 var(--nrg-leadGap, transparent);
+}
+.nr-pw-site [data-newsroom-items] + [data-newsroom-items] {
+	box-shadow: 0 -1px 0 var(--nrg-leadGap, transparent);
+}
+.nr-pw-site [data-card="tile"] [data-newsroom-item] > a > * {
+	outline: 1px solid var(--nrg-cardPadding, transparent);
 }
 /* the sample picture: filling its box (the list's and the head's format) */
 .nr-pw-photo {

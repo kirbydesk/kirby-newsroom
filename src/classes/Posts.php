@@ -106,6 +106,10 @@ class nrPosts
 			$s = nrSettings::type($type);
 			$vars = self::vars($type);
 			$css .= '[data-newsroom-type="' . $type . '"]{' . implode('', array_map(fn ($k, $v) => '--nr-' . $k . ':' . $v . ';', array_keys($vars), $vars)) . '}';
+			// (per device: tablet from 1024 px, desktop from 1280 px)
+			foreach (['lg' => 1024, 'xl' => 1280] as $device => $width) {
+				$css .= '@media (min-width:' . $width . 'px){[data-newsroom-type="' . $type . '"]{' . implode('', array_map(fn ($k, $v) => '--nr-' . $k . ':' . $v . ';', array_keys(self::deviceVars($type, $device)), self::deviceVars($type, $device))) . '}}';
+			}
 			foreach (array_keys(nrSettings::COLOR_DEFAULTS) as $theme) {
 				$lines = '';
 				foreach (self::colorVars(nrSettings::colors($type, $theme)) as $name => $color) $lines .= $name . ':' . $color . ';';
@@ -124,20 +128,31 @@ class nrPosts
 			'image-ratio'       => $s['imageRatio'],
 			'image-radius'      => $rem($s['imageRadius']),
 			'zoom'              => $s['imageZoom'] ? '1.03' : '1',
-			'card-padding'      => $rem($s['cardTile'] ? $s['cardPadding'] : 0),
+			...self::deviceVars($type, 'default'),
 			'card-radius'       => $rem($s['cardRadius']),
-			'title-size'        => $rem($s['titleSize']),
-			'gap'               => $rem($s['gap']),
-			'lead-gap'          => $rem($s['leadGap']),
+			'title-size'        => 'var(--heading-size-' . $s['titleSize'] . ')',
+			'lead-title-size'   => 'var(--heading-size-' . $s['leadTitleSize'] . ')',
 			'head-image-ratio'  => $s['headImageRatio'],
 			'head-image-radius' => $rem($s['headImageRadius']),
+		];
+	}
+
+	/** A type's values of a device as variables (without "--nr-") */
+	public static function deviceVars(string $type, string $device): array
+	{
+		$s = nrSettings::type($type);
+		return [
+			'card-padding' => ($s['cardTile'] ? $s['cardPadding'][$device] : 0) . 'rem',
+			'gap'          => $s['gap'][$device] . 'rem',
+			'lead-gap'     => $s['leadGap'][$device] . 'rem',
+			'columns'      => $s['columns'][$device],
 		];
 	}
 
 	/** Colours of a variant as variables ("--nr-category" => "#…") */
 	public static function colorVars(array $colors): array
 	{
-		$names = ['tile' => 'tile', 'category' => 'category', 'date' => 'date', 'filter' => 'filter', 'headCategory' => 'head-category', 'headMeta' => 'head-meta'];
+		$names = ['tile' => 'tile', 'title' => 'title', 'text' => 'text', 'category' => 'category', 'date' => 'date', 'filter' => 'filter', 'headCategory' => 'head-category', 'headMeta' => 'head-meta'];
 		$out = [];
 		foreach ($colors as $key => $color) if (isset($names[$key]) && $color) $out['--nr-' . $names[$key]] = $color;
 		return $out;

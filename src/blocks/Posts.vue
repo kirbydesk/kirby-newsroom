@@ -71,7 +71,10 @@ export default {
 				this.posts = result.posts || [];
 				this.type = result.type;
 				this.tile = result.tile;
-				this.vars = result.vars || {};
+				// (the values of the device the Panel's width is: tablet from
+				// 1024 px, desktop from 1280 px)
+				const device = window.innerWidth >= 1280 ? 'xl' : window.innerWidth >= 1024 ? 'lg' : null;
+				this.vars = { ...(result.vars || {}), ...((device && (result.devices || {})[device]) || {}) };
 			} catch (e) {
 				this.posts = [];
 			}
