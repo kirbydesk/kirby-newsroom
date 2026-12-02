@@ -81,7 +81,6 @@
 	'newsroom.field.filter.text' => 'Kategorien zum Filtern zeigen',
 	'newsroom.field.lead' => 'Neuester Beitrag',
 	'newsroom.field.lead.text' => 'Groß über der Liste',
-	'newsroom.overviews' => 'Übersichten',
 	'newsroom.field.all' => 'Alle Beiträge zeigen',
 	'newsroom.field.all.text' => 'Mit Seitenzahlen bzw. „Mehr laden“',
 	'newsroom.field.all.help' => 'Die Anzahl gilt dann pro Seite. So wird der Block zur vollständigen Liste, z. B. auf der Übersicht.',

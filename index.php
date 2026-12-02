@@ -60,6 +60,7 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 		'de' => require __DIR__ . '/src/i18n/de.php',
 	],
 	'api'          => require __DIR__ . '/src/extensions/api.php',
+	'areas'        => require __DIR__ . '/src/extensions/areas.php',
 	'hooks'        => [
 		// one overview per type (also when not made through the choice)
 		// the categories: an id for each new one (and the older ones)

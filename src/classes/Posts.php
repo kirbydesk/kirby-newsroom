@@ -41,6 +41,12 @@ class nrPosts
 		return $all->filter(fn ($page) => in_array($page->intendedTemplate()->name(), $types, true));
 	}
 
+	/** The overview of a type (drafts too; null: none) */
+	public static function overview(string $type): ?Page
+	{
+		return site()->index(true)->filter(fn ($page) => $page->intendedTemplate()->name() === $type)->first();
+	}
+
 	/** Whether there is an overview of a type already (drafts too) */
 	public static function hasOverview(string $type): bool
 	{

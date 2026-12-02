@@ -81,7 +81,6 @@
 	'newsroom.field.filter.text' => 'Show the categories as a filter',
 	'newsroom.field.lead' => 'Newest post',
 	'newsroom.field.lead.text' => 'Large above the list',
-	'newsroom.overviews' => 'Overviews',
 	'newsroom.field.all' => 'Show all posts',
 	'newsroom.field.all.text' => 'With page numbers or “Load more”',
 	'newsroom.field.all.help' => 'The number then applies per page. This makes the block the complete list, e.g. on the overview.',
