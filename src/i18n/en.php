@@ -59,6 +59,7 @@
 	'newsroom.pw.paging' => 'More posts',
 	'newsroom.pw.paging.pages' => 'Page numbers',
 	'newsroom.pw.paging.more' => 'Load more',
+	'newsroom.pw.paging.auto' => 'Load automatically',
 	'newsroom.pw.dateFormat' => 'Date format',
 	'newsroom.pw.dateFormat.long' => 'November 28, 2026',
 	'newsroom.pw.dateFormat.short' => '11/28/2026',

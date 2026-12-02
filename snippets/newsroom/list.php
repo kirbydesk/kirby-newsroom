@@ -26,11 +26,12 @@ $slugs      = nrPosts::categorySlugs($categories);
 $category   = (string) (array_search((string) param('category', ''), $slugs, true) ?: '');
 
 $posts = nrPosts::posts(['types' => $types, 'category' => $fixed ?? ($category ? $types[0] . ':' . $category : null)]);
-// (the newest post leads the first page – not while filtering)
-$leadPost = ($lead ?? true) && $category === '' ? $posts->first() : null;
-if ($leadPost) $posts = $posts->not($leadPost);
 $posts = $posts->paginate($perPage);
 $pagination = $posts->pagination();
+// (the newest post leads the first page, one of its posts – not while
+// filtering)
+$leadPost = ($lead ?? true) && $category === '' && $pagination->page() === 1 ? $posts->first() : null;
+if ($leadPost) $posts = $posts->not($leadPost);
 ?>
 <?= nrPosts::style() ?>
 <?php if ($categories) : ?>
@@ -42,13 +43,14 @@ $pagination = $posts->pagination();
 	</nav>
 <?php endif ?>
 
-<?php if ($leadPost && $pagination->page() === 1) : ?>
+<?php if ($leadPost) : ?>
 	<?php snippet('newsroom/items', ['type' => $types[0], 'posts' => [$leadPost], 'display' => 'lead', 'show' => array_unique([...$show, 'image'])]) ?>
 <?php endif ?>
 
-<?php if ($posts->isNotEmpty()) : ?>
+<?php if ($posts->isNotEmpty() || $leadPost) : ?>
+	<?php // (also empty below the newest: "Load more" adds the next ones there) ?>
 	<?php snippet('newsroom/items', ['type' => $types[0], 'posts' => $posts, 'display' => $display, 'show' => $show, 'paging' => true]) ?>
 	<?php snippet('newsroom/paging', ['pagination' => $pagination, 'mode' => $first['paging'], 'variant' => $first['pagingStyle']]) ?>
-<?php elseif (!$leadPost) : ?>
+<?php else : ?>
 	<p data-newsroom-empty><?= t('newsroom.empty') ?></p>
 <?php endif ?>

@@ -119,7 +119,7 @@ class nrSettings
 		return array_merge(self::COLOR_DEFAULTS[$theme] ?? self::COLOR_DEFAULTS['default'], self::type($type)['colors'][$theme] ?? []);
 	}
 
-	public const PAGING       = ['pages', 'more'];
+	public const PAGING       = ['pages', 'more', 'auto'];
 	public const DATE_FORMATS = ['long', 'short', 'relative'];
 	public const SLUG_DATES   = ['none', 'year', 'month'];
 

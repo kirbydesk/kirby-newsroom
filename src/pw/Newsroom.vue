@@ -196,7 +196,7 @@ export default {
 
 			if (this.tab === 'list') {
 				return [
-					{ key: 'content', label: t('content'), rows: [{ key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more'])), choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')])] },
+					{ key: 'content', label: t('content'), rows: [choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')]), { key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more', 'auto']))] },
 					{ key: 'images', label: t('images'), help: t('imageZoom.help'), rows: [choice('imageRatio', plain(['3/2', '4/3', '16/9', '1/1'])), rem('imageRadius', 3), toggle('imageZoom')] },
 					{ key: 'cards', label: t('cards'), rows: [toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [rem('cardPadding', 3), rem('cardRadius', 3)] : []), rem('titleSize', 4)] },
 					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'category', 'date', 'filter'], rows: [] },
@@ -244,7 +244,9 @@ export default {
 		},
 		dummy() {
 			const titles = ['prw.preview.heading', 'prw.sample.item.title', 'prw.preview.faq.question.1', 'prw.preview.faq.question.2', 'prw.preview.faq.question.3', 'prw.preview.feature.title', 'prw.preview.step.title'];
-			return titles.map((key, i) => ({
+			// (as many as a page has, the newest one of them; 24 at most)
+			const count = Math.min(this.v.perPage || 9, 24);
+			return Array.from({ length: count }, (_, i) => titles[i % titles.length]).map((key, i) => ({
 				title: this.$t(key),
 				category: this.categories[i % this.categories.length],
 				date: this.$t('newsroom.pw.dateFormat.' + (this.v.dateFormat || 'long')),
@@ -254,7 +256,7 @@ export default {
 		},
 		// the posts below the newest (that one: above the list)
 		listPosts() {
-			return (this.v.listLead ? this.dummy.slice(1) : this.dummy).slice(0, 6);
+			return this.v.listLead ? this.dummy.slice(1) : this.dummy;
 		},
 		headPost() {
 			return { ...this.dummy[0], date: this.$t('newsroom.pw.dateFormat.' + (this.v.headDateFormat || 'long')) };

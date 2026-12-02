@@ -59,6 +59,7 @@
 	'newsroom.pw.paging' => 'Weitere Beiträge',
 	'newsroom.pw.paging.pages' => 'Seitenzahlen',
 	'newsroom.pw.paging.more' => 'Mehr laden',
+	'newsroom.pw.paging.auto' => 'Automatisch laden',
 	'newsroom.pw.dateFormat' => 'Datumsformat',
 	'newsroom.pw.dateFormat.long' => '28. November 2026',
 	'newsroom.pw.dateFormat.short' => '28.11.2026',
