@@ -115,6 +115,7 @@
 	'newsroom.pw.color.category' => 'Category',
 	'newsroom.pw.color.date' => 'Date',
 	'newsroom.pw.color.filter' => 'Active filter',
+	'newsroom.pw.color.filterText' => 'Active filter text',
 	'newsroom.pw.color.headCategory' => 'Category',
 	'newsroom.pw.color.headMeta' => 'Date and author',
 	'newsroom.pw.head.intro' => 'The area above a post’s blocks.',

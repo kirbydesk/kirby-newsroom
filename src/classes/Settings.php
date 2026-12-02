@@ -113,14 +113,14 @@ class nrSettings
 	/** Values per device (phone, tablet from 1024 px, desktop from 1280 px): their largest */
 	public const RESPONSIVE = ['cardPadding' => 3, 'gap' => 6, 'leadGap' => 6, 'columns' => 6];
 	public const DEVICES    = ['default', 'lg', 'xl'];
-	public const COLORS  = ['tile', 'title', 'text', 'category', 'date', 'filter', 'headCategory', 'headMeta'];
+	public const COLORS  = ['tile', 'title', 'text', 'category', 'date', 'filter', 'filterText', 'headCategory', 'headMeta'];
 
 	/** The colours' start per variant (as the blocks' own: light variants, then dark ones) */
 	public const COLOR_DEFAULTS = [
-		'default'  => ['tile' => '#F5F5F5', 'title' => '#262626', 'text' => '#262626', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
-		'variant'  => ['tile' => '#FFFFFF', 'title' => '#262626', 'text' => '#262626', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
-		'variant2' => ['tile' => '#FFFFFF1A', 'title' => '#FFFFFF', 'text' => '#FFFFFF', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
-		'variant3' => ['tile' => '#FFFFFF1A', 'title' => '#FFFFFF', 'text' => '#FFFFFF', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
+		'default'  => ['tile' => '#F5F5F5', 'title' => '#262626', 'text' => '#262626', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'filterText' => '#FFFFFF', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
+		'variant'  => ['tile' => '#FFFFFF', 'title' => '#262626', 'text' => '#262626', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'filterText' => '#FFFFFF', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
+		'variant2' => ['tile' => '#FFFFFF1A', 'title' => '#FFFFFF', 'text' => '#FFFFFF', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'filterText' => '#1D548B', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
+		'variant3' => ['tile' => '#FFFFFF1A', 'title' => '#FFFFFF', 'text' => '#FFFFFF', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'filterText' => '#1D548B', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
 	];
 
 	/** A type's colours of a variant: the start, its own ones over it */

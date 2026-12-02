@@ -52,6 +52,7 @@
 							:guides="guides && guides[row.key] ? { [row.key]: guides[row.key] } : null"
 							:bp="row.responsive ? rowDevice() : null"
 							@update:bp="device = $event"
+							@hover-var="hot = $event"
 							@update:overrides="inputNumber(row, $event)"
 						/>
 						<!-- a choice (one, or several: what a list shows) -->
@@ -83,8 +84,8 @@
 					<div class="nr-pw-preview">
 						<!-- (the wizard's switches above it: grid, device, variant – the
 						     variant the same as the colours' card) -->
-						<pw-block-panel-preview type="pwposts" :content="{ theme }" switches grid :picked-theme="theme" @theme="theme = $event" @grid="grid = $event" @device="device = $event" :picked-device="device">
-							<div class="nr-pw-site" :data-style="theme" :data-newsroom-type="type" :style="vars">
+						<pw-block-panel-preview type="pwposts" :content="{ theme }" switches grid :picked-theme="theme" @theme="theme = $event || 'default'" @grid="grid = $event" @device="device = $event" :picked-device="device">
+							<div class="nr-pw-site" :data-style="theme" :data-newsroom-type="type" :data-guides="guides ? '' : null" :data-hot="guides && hot ? hot : null" :style="vars">
 								<!-- a post's head -->
 								<template v-if="tab === 'head'">
 									<div data-block="newsroom-head" :data-head-width="v.headWidth">
@@ -125,7 +126,7 @@
 											</article>
 										</div>
 										<div v-if="listPosts.length" data-newsroom-items :data-display="v.listDisplay" :data-card="v.cardTile ? 'tile' : null">
-											<article v-for="(post, i) in listPosts" :key="i" data-newsroom-item>
+											<article v-for="(post, i) in listPosts" :key="i" data-newsroom-item :data-gap-above="i >= columnsShown() ? '' : null" :data-gap-left="i % columnsShown() ? '' : null">
 												<a href="#" @click.prevent>
 													<div v-if="shows('image')" data-newsroom-thumb><span class="pw-media-preview-photo nr-pw-photo"></span></div>
 													<div data-newsroom-text>
@@ -175,6 +176,8 @@ export default {
 			// the preview's guides on, its device (the values per device)
 			grid: false,
 			device: 'xl',
+			// the spacing whose row has the cursor (its band tinted)
+			hot: null,
 		};
 	},
 	computed: {
@@ -209,7 +212,7 @@ export default {
 					{ key: 'content', label: t('content'), rows: [choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')]), { key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more', 'auto']))] },
 					{ key: 'images', label: t('images'), help: t('imageZoom.help'), rows: [choice('imageRatio', plain(['3/2', '4/3', '16/9', '1/1'])), rem('imageRadius', 3), toggle('imageZoom')] },
 					{ key: 'cards', label: t('cards'), rows: [...(this.v.listDisplay === 'cards' ? [perDevice({ key: 'columns', label: t('columns'), unit: '', step: 1, min: 1, max: 6 })] : []), toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [perDevice(rem('cardPadding', 3)), rem('cardRadius', 3)] : []), choice('titleSize', plain(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'])), ...(this.v.listLead ? [choice('leadTitleSize', plain(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']))] : [])] },
-					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'title', 'text', 'category', 'date', 'filter'], rows: [] },
+					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'title', 'text', 'category', 'date', 'filter', 'filterText'], rows: [] },
 					{ key: 'spacing', label: t('spacing'), rows: [perDevice(rem('gap', 6)), ...(this.v.listLead ? [perDevice(rem('leadGap', 6))] : [])] },
 					{ key: 'filterPaging', label: t('filterPaging'), rows: [choice('filterStyle', options('filterStyle', ['pills', 'underline', 'text'])), choice('pagingStyle', options('pagingStyle', ['boxes', 'text']))] },
 				];
@@ -285,7 +288,7 @@ export default {
 			const v = this.v;
 			const rem = (n) => n + 'rem';
 			const colors = { ...((this.sample.colors || {})[this.theme] || {}), ...((v.colors || {})[this.theme] || {}) };
-			const names = { tile: 'tile', title: 'title', text: 'text', category: 'category', date: 'date', filter: 'filter', headCategory: 'head-category', headMeta: 'head-meta' };
+			const names = { tile: 'tile', title: 'title', text: 'text', category: 'category', date: 'date', filter: 'filter', filterText: 'filter-text', headCategory: 'head-category', headMeta: 'head-meta' };
 			return {
 				'--nr-image-ratio': v.imageRatio,
 				'--nr-image-radius': rem(v.imageRadius),
@@ -297,7 +300,7 @@ export default {
 				'--nr-lead-title-size': 'var(--heading-size-' + v.leadTitleSize + ')',
 				'--nr-gap': rem(this.at(v.gap)),
 				'--nr-lead-gap': rem(this.at(v.leadGap)),
-				...Object.fromEntries(Object.entries(this.guides || {}).map(([key, rgb]) => ['--nrg-' + key, 'rgba(' + rgb + ', 0.9)'])),
+				...Object.fromEntries(Object.entries(this.guides || {}).flatMap(([key, rgb]) => [['--nrg-' + key, 'rgba(' + rgb + ', 0.9)'], ['--nrgf-' + key, 'rgba(' + rgb + ', 0.16)']])),
 				'--nr-head-image-ratio': v.headImageRatio,
 				'--nr-head-image-radius': rem(v.headImageRadius),
 				...Object.fromEntries(Object.entries(colors).filter(([, color]) => color).map(([key, color]) => ['--nr-' + names[key], color])),
@@ -384,6 +387,10 @@ export default {
 		colorDefaults(keys) {
 			const start = this.sample.colors || {};
 			return { colors: { colors: Object.fromEntries(keys.map((key) => [key, Object.fromEntries(this.themes.map((t) => [t, (start[t] || start.default || {})[key] || '']))])) } };
+		},
+		// the cards side by side at the preview's device (list, compact: one)
+		columnsShown() {
+			return this.v.listDisplay === 'cards' ? Math.max(1, this.at(this.v.columns)) : 1;
 		},
 		// the rows' device (phone, tablet, desktop) by the preview's
 		rowDevice() {
@@ -519,20 +526,84 @@ export default {
 .nr-pw-site [data-display="lead"] [data-newsroom-thumb] {
 	aspect-ratio: 16 / 10;
 }
-/* the guides (the preview's grid on): lines around each spacing in its
-   row's colour – between the posts, below the newest, inside a tile */
-.nr-pw-site [data-newsroom-item] {
-	outline: 1px solid var(--nrg-gap, transparent);
+/* the guides (the preview's grid on), as the wizard's cardlets: each
+   spacing a band with a line on either side, through the whole list – the
+   gaps between the posts (across a row, down a column), below the newest;
+   inside a tile the padding's lines through the whole card. The row with
+   the cursor: its band tinted, the other guides hidden */
+.nr-pw-site[data-guides] [data-newsroom-items] {
+	position: relative;
 }
-.nr-pw-site [data-display="lead"] [data-newsroom-item] {
-	outline: 0;
-	box-shadow: 0 1px 0 var(--nrg-leadGap, transparent);
+/* (the gaps' bands reach half a gap past the outer posts: cut at the list) */
+.nr-pw-site[data-guides] [data-newsroom-items]:not([data-display="lead"]) {
+	clip-path: inset(0);
 }
-.nr-pw-site [data-newsroom-items] + [data-newsroom-items] {
-	box-shadow: 0 -1px 0 var(--nrg-leadGap, transparent);
+.nr-pw-site[data-guides] [data-newsroom-item] {
+	position: relative;
 }
-.nr-pw-site [data-card="tile"] [data-newsroom-item] > a > * {
-	outline: 1px solid var(--nrg-cardPadding, transparent);
+.nr-pw-site[data-guides] [data-gap-above]::before,
+.nr-pw-site[data-guides] [data-gap-left]::after {
+	content: "";
+	position: absolute;
+	box-sizing: border-box;
+	pointer-events: none;
+	z-index: 1;
+}
+.nr-pw-site[data-guides] [data-gap-above]::before {
+	inset-inline: calc(var(--nr-gap) / -2);
+	top: calc(-1 * var(--nr-gap));
+	height: var(--nr-gap);
+	border-block: 1px solid var(--nrg-gap, transparent);
+}
+.nr-pw-site[data-guides] [data-gap-left]::after {
+	inset-block: calc(var(--nr-gap) / -2);
+	left: calc(-1 * var(--nr-gap));
+	width: var(--nr-gap);
+	border-inline: 1px solid var(--nrg-gap, transparent);
+}
+.nr-pw-site[data-guides] [data-display="lead"]::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	top: 100%;
+	height: var(--nr-lead-gap);
+	box-sizing: border-box;
+	border-block: 1px solid var(--nrg-leadGap, transparent);
+	pointer-events: none;
+}
+.nr-pw-site[data-guides] [data-card="tile"] [data-newsroom-item] > a {
+	position: relative;
+}
+.nr-pw-site[data-guides] [data-card="tile"] [data-newsroom-item] > a::before,
+.nr-pw-site[data-guides] [data-card="tile"] [data-newsroom-item] > a::after {
+	content: "";
+	position: absolute;
+	box-sizing: border-box;
+	pointer-events: none;
+	z-index: 1;
+}
+.nr-pw-site[data-guides] [data-card="tile"] [data-newsroom-item] > a::before {
+	inset: 0 var(--nr-card-padding);
+	border-inline: 1px solid var(--nrg-cardPadding, transparent);
+}
+.nr-pw-site[data-guides] [data-card="tile"] [data-newsroom-item] > a::after {
+	inset: var(--nr-card-padding) 0;
+	border-block: 1px solid var(--nrg-cardPadding, transparent);
+}
+/* (a row with the cursor: its band tinted, the others' lines hidden) */
+.nr-pw-site[data-hot="gap"] [data-gap-above]::before,
+.nr-pw-site[data-hot="gap"] [data-gap-left]::after {
+	background: var(--nrgf-gap);
+}
+.nr-pw-site[data-hot="leadGap"] [data-display="lead"]::after {
+	background: var(--nrgf-leadGap);
+}
+.nr-pw-site[data-hot]:not([data-hot="gap"]) [data-gap-above]::before,
+.nr-pw-site[data-hot]:not([data-hot="gap"]) [data-gap-left]::after,
+.nr-pw-site[data-hot]:not([data-hot="leadGap"]) [data-display="lead"]::after,
+.nr-pw-site[data-hot]:not([data-hot="cardPadding"]) [data-card="tile"] [data-newsroom-item] > a::before,
+.nr-pw-site[data-hot]:not([data-hot="cardPadding"]) [data-card="tile"] [data-newsroom-item] > a::after {
+	border-color: transparent;
 }
 /* the sample picture: filling its box (the list's and the head's format) */
 .nr-pw-photo {

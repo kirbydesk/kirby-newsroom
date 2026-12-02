@@ -152,7 +152,7 @@ class nrPosts
 	/** Colours of a variant as variables ("--nr-category" => "#…") */
 	public static function colorVars(array $colors): array
 	{
-		$names = ['tile' => 'tile', 'title' => 'title', 'text' => 'text', 'category' => 'category', 'date' => 'date', 'filter' => 'filter', 'headCategory' => 'head-category', 'headMeta' => 'head-meta'];
+		$names = ['tile' => 'tile', 'title' => 'title', 'text' => 'text', 'category' => 'category', 'date' => 'date', 'filter' => 'filter', 'filterText' => 'filter-text', 'headCategory' => 'head-category', 'headMeta' => 'head-meta'];
 		$out = [];
 		foreach ($colors as $key => $color) if (isset($names[$key]) && $color) $out['--nr-' . $names[$key]] = $color;
 		return $out;

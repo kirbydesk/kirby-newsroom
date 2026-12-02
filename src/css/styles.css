@@ -101,7 +101,7 @@
 	a[aria-current] {
 		background-color: var(--nr-filter, var(--block-link));
 		border-color: var(--nr-filter, var(--block-link));
-		color: var(--block-background);
+		color: var(--nr-filter-text, var(--block-background));
 	}
 }
 /* underlined: a line below the chosen one */
@@ -297,7 +297,7 @@
 	a[aria-current] {
 		background-color: var(--nr-filter, var(--block-link));
 		border-color: var(--nr-filter, var(--block-link));
-		color: var(--block-background);
+		color: var(--nr-filter-text, var(--block-background));
 	}
 }
 /* text: the numbers only, the current one in colour */

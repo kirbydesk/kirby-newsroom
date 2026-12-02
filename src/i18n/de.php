@@ -115,6 +115,7 @@
 	'newsroom.pw.color.category' => 'Kategorie',
 	'newsroom.pw.color.date' => 'Datum',
 	'newsroom.pw.color.filter' => 'Filter aktiv',
+	'newsroom.pw.color.filterText' => 'Filter aktiv Text',
 	'newsroom.pw.color.headCategory' => 'Kategorie',
 	'newsroom.pw.color.headMeta' => 'Datum und Autor',
 	'newsroom.pw.head.intro' => 'Der Bereich über den Blöcken eines Beitrags.',
