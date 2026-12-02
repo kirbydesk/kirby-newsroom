@@ -30,7 +30,7 @@ $figure = function () use ($image, $post) {
 			<h1 data-field="heading" data-heading-size="<?= $settings['headTitleSize'] ?>"><?= esc($post->title()->value()) ?></h1>
 			<div data-newsroom-byline>
 				<?php if ($avatar) : ?><img data-newsroom-avatar src="<?= $avatar->thumb(['width' => 96, 'height' => 96, 'crop' => true, 'format' => 'webp'])->url() ?>" alt=""><?php endif ?>
-				<?php snippet('newsroom/meta', ['post' => $post, 'show' => array_filter(['date', $user ? 'author' : null]), 'category' => $settings['headCategory'] === 'date' ? $category : null]) ?>
+				<?php snippet('newsroom/meta', ['post' => $post, 'show' => array_filter(['date', $user ? 'author' : null]), 'category' => $settings['headCategory'] === 'date' ? $category : null, 'format' => $settings['headDateFormat']]) ?>
 			</div>
 		</header>
 		<?php if ($settings['headImage'] === 'below') $figure() ?>

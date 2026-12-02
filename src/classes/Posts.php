@@ -235,11 +235,12 @@ class nrPosts
 	}
 
 	/** A post's date as the type's format wants it (long, short, relative) */
-	public static function date(Page $post): string
+	public static function date(Page $post, ?string $format = null): string
 	{
 		$time = self::time($post);
 		if ($time === null) return '';
-		$format = nrSettings::type(self::type($post) ?? 'blog')['dateFormat'];
+		// (the lists' format, unless one is given – the post's own)
+		$format ??= nrSettings::type(self::type($post) ?? 'blog')['dateFormat'];
 		$locale = kirby()->language()?->locale(LC_ALL) ?? (option('locale') ?: 'de_DE');
 		$locale = is_array($locale) ? reset($locale) : $locale;
 

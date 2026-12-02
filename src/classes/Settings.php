@@ -45,6 +45,7 @@ class nrSettings
 			'headImageRatio'  => '21/9',
 			'headImageRadius' => 0.5,
 			'headAuthor'      => 'image',
+			'headDateFormat'  => 'long',
 			'headCategory'    => 'above',
 			// colours per variant (empty: the variant's own)
 			'colors'       => [],
@@ -79,6 +80,7 @@ class nrSettings
 			'headImageRatio'  => '16/9',
 			'headImageRadius' => 0.25,
 			'headAuthor'      => 'name',
+			'headDateFormat'  => 'long',
 			'headCategory'    => 'date',
 			'colors'       => [],
 		],
@@ -96,6 +98,7 @@ class nrSettings
 		'headImage'      => ['below', 'above', 'none'],
 		'headImageRatio' => ['21/9', '16/9', '3/2'],
 		'headAuthor'     => ['image', 'name'],
+		'headDateFormat' => ['long', 'short', 'relative'],
 		'headCategory'   => ['above', 'date'],
 	];
 	public const SHOW    = ['image', 'date', 'category', 'author', 'teaser'];

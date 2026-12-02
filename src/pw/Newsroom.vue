@@ -196,6 +196,7 @@ export default {
 
 			if (this.tab === 'list') {
 				return [
+					{ key: 'content', label: t('content'), rows: [{ key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more'])), choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')])] },
 					{ key: 'images', label: t('images'), help: t('imageZoom.help'), rows: [choice('imageRatio', plain(['3/2', '4/3', '16/9', '1/1'])), rem('imageRadius', 3), toggle('imageZoom')] },
 					{ key: 'cards', label: t('cards'), rows: [toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [rem('cardPadding', 3), rem('cardRadius', 3)] : []), rem('titleSize', 4)] },
 					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'category', 'date', 'filter'], rows: [] },
@@ -207,16 +208,17 @@ export default {
 				return [
 					{ key: 'arrangement', label: t('arrangement'), rows: [choice('headAlign', options('headAlign', ['left', 'center'])), choice('headWidth', options('headWidth', ['narrow', 'content', 'full'])), choice('headTitleSize', plain(['md', 'lg', 'xl', '2xl', '3xl']))] },
 					{ key: 'image', label: t('image'), rows: [choice('headImage', options('headImage', ['below', 'above', 'none'])), ...(this.v.headImage !== 'none' ? [choice('headImageRatio', plain(['21/9', '16/9', '3/2'])), rem('headImageRadius', 3)] : [])] },
-					{ key: 'details', label: t('details'), rows: [choice('headAuthor', options('headAuthor', ['image', 'name'])), choice('headCategory', options('headCategory', ['above', 'date']))] },
+					// (shown or not and how, in one row each)
+					{ key: 'details', label: t('details'), rows: [
+						{ ...choice('headCategory', [{ value: 'none', text: t('cardTile.off') }, ...options('headCategory', ['above', 'date'])]), show: 'showCategory' },
+						{ ...choice('headAuthor', [{ value: 'none', text: t('cardTile.off') }, ...options('headAuthor', ['image', 'name'])]), show: 'showAuthor' },
+						choice('headDateFormat', options('dateFormat', ['long', 'short', 'relative']), t('dateFormat')),
+					] },
 					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['headCategory', 'headMeta'], rows: [] },
 				];
 			}
 			return [
-				{ key: 'general', label: t('general'), help: t('enabled.help'), rows: [toggle('enabled'), ...(this.v.enabled ? [{ key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more'])), choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('slugDate', options('slugDate', ['none', 'year', 'month']))] : [])] },
-				...(this.v.enabled ? [
-					{ key: 'head', label: t('head'), rows: [toggle('showCategory'), toggle('showAuthor')] },
-					{ key: 'list', label: t('list'), rows: [choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')])] },
-				] : []),
+				{ key: 'general', label: t('general'), help: t('enabled.help'), rows: [toggle('enabled'), ...(this.v.enabled ? [choice('slugDate', options('slugDate', ['none', 'year', 'month']))] : [])] },
 			];
 		},
 		// the rows' labels for the wizard's value rows
@@ -255,7 +257,7 @@ export default {
 			return (this.v.listLead ? this.dummy.slice(1) : this.dummy).slice(0, 6);
 		},
 		headPost() {
-			return this.dummy[0];
+			return { ...this.dummy[0], date: this.$t('newsroom.pw.dateFormat.' + (this.v.headDateFormat || 'long')) };
 		},
 		// the look as variables – as nrPosts::style(), the colours of the
 		// variant shown
@@ -349,9 +351,12 @@ export default {
 			return { colors: { colors: Object.fromEntries(keys.map((key) => [key, Object.fromEntries(this.themes.map((t) => [t, (start[t] || start.default || {})[key] || '']))])) } };
 		},
 		choiceValue(row) {
+			if (row.show && !this.v[row.show]) return 'none';
 			return row.bool ? String(!!this.v[row.key]) : this.v[row.key];
 		},
 		inputChoice(row, value) {
+			// (a row that also switches a part on and off: "none" switches it off)
+			if (row.show) return this.input(value === 'none' ? { [row.show]: false } : { [row.show]: true, [row.key]: value });
 			this.input({ [row.key]: row.bool ? value === 'true' : value });
 		},
 		toggleMulti(row, value) {
@@ -359,10 +364,10 @@ export default {
 			this.input({ [row.key]: row.options.map((o) => o.value).filter((v) => (v === value ? !list.includes(v) : list.includes(v))) });
 		},
 		isChanged(row) {
-			return JSON.stringify(this.v[row.key]) !== JSON.stringify(this.defaults[row.key]);
+			return [row.key, row.show].filter(Boolean).some((key) => JSON.stringify(this.v[key]) !== JSON.stringify(this.defaults[key]));
 		},
 		reset(row) {
-			this.input({ [row.key]: JSON.parse(JSON.stringify(this.defaults[row.key])) });
+			this.input(Object.fromEntries([row.key, row.show].filter(Boolean).map((key) => [key, JSON.parse(JSON.stringify(this.defaults[key]))])));
 		},
 		// a variant's background (its dot), as on the block pages
 		variantBackground(theme) {
