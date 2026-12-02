@@ -9,8 +9,11 @@
 $types   = array_values(array_intersect($types ?? [], nrSettings::TYPES)) ?: nrSettings::enabled();
 $first   = nrSettings::type($types[0]);
 $perPage = !empty($perPage) ? (int) $perPage : $first['perPage'];
-$display = $display ?? 'cards';
-$show    = $show ?? ['image', 'date', 'category', 'teaser'];
+// (what the list shows: Newsroom › Blog / News › Settings)
+$display = $display ?? $first['listDisplay'];
+$show    = $show ?? $first['listShow'];
+$lead    = $lead ?? $first['listLead'];
+$filter  = $filter ?? $first['listFilter'];
 
 // a category set for the list ("blog:id"): no filter for the visitors
 $fixed = !empty($category) ? (string) $category : null;
@@ -29,8 +32,9 @@ if ($leadPost) $posts = $posts->not($leadPost);
 $posts = $posts->paginate($perPage);
 $pagination = $posts->pagination();
 ?>
+<?= nrPosts::style() ?>
 <?php if ($categories) : ?>
-	<nav data-newsroom-filter aria-label="<?= esc(t('newsroom.filter'), 'attr') ?>">
+	<nav data-newsroom-filter data-variant="<?= $first['filterStyle'] ?>" aria-label="<?= esc(t('newsroom.filter'), 'attr') ?>">
 		<a href="<?= $owner->url() ?>"<?= $category === '' ? ' aria-current="page"' : '' ?>><?= t('newsroom.filter.all') ?></a>
 		<?php foreach ($categories as $id => $name) : ?>
 			<a href="<?= $owner->url(['params' => ['category' => $slugs[$id]]]) ?>"<?= $category === (string) $id ? ' aria-current="page"' : '' ?>><?= esc($name) ?></a>
@@ -39,12 +43,12 @@ $pagination = $posts->pagination();
 <?php endif ?>
 
 <?php if ($leadPost && $pagination->page() === 1) : ?>
-	<?php snippet('newsroom/items', ['posts' => [$leadPost], 'display' => 'lead', 'show' => array_unique([...$show, 'image'])]) ?>
+	<?php snippet('newsroom/items', ['type' => $types[0], 'posts' => [$leadPost], 'display' => 'lead', 'show' => array_unique([...$show, 'image'])]) ?>
 <?php endif ?>
 
 <?php if ($posts->isNotEmpty()) : ?>
-	<?php snippet('newsroom/items', ['posts' => $posts, 'display' => $display, 'show' => $show, 'paging' => true]) ?>
-	<?php snippet('newsroom/paging', ['pagination' => $pagination, 'mode' => $first['paging']]) ?>
+	<?php snippet('newsroom/items', ['type' => $types[0], 'posts' => $posts, 'display' => $display, 'show' => $show, 'paging' => true]) ?>
+	<?php snippet('newsroom/paging', ['pagination' => $pagination, 'mode' => $first['paging'], 'variant' => $first['pagingStyle']]) ?>
 <?php elseif (!$leadPost) : ?>
 	<p data-newsroom-empty><?= t('newsroom.empty') ?></p>
 <?php endif ?>

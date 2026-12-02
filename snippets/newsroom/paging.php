@@ -27,7 +27,7 @@ if ($mode === 'more') : ?>
 		</script>
 	<?php endif ?>
 <?php else : ?>
-	<nav data-newsroom-paging aria-label="<?= esc(t('newsroom.paging'), 'attr') ?>">
+	<nav data-newsroom-paging data-variant="<?= $variant ?? 'boxes' ?>" aria-label="<?= esc(t('newsroom.paging'), 'attr') ?>">
 		<?php if ($pagination->hasPrevPage()) : ?><a href="<?= $pagination->prevPageUrl() ?>" aria-label="<?= esc(t('newsroom.paging.prev'), 'attr') ?>">‹</a><?php endif ?>
 		<?php foreach ($pagination->range(7) as $n) : ?>
 			<a href="<?= $pagination->pageUrl($n) ?>"<?= $pagination->page() === $n ? ' aria-current="page"' : '' ?>><?= $n ?></a>

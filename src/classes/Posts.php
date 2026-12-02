@@ -91,6 +91,58 @@ class nrPosts
 		return !empty($options['limit']) ? $posts->limit((int) $options['limit']) : $posts;
 	}
 
+	/**
+	 * The look set in the Project Wizard (Newsroom › Blog / News): CSS
+	 * variables per type, the colours per variant – once per page, before
+	 * the first list or head (none: "")
+	 */
+	public static function style(): string
+	{
+		static $done = false;
+		if ($done) return '';
+		$done = true;
+		$css = '';
+		foreach (nrSettings::enabled() as $type) {
+			$s = nrSettings::type($type);
+			$vars = self::vars($type);
+			$css .= '[data-newsroom-type="' . $type . '"]{' . implode('', array_map(fn ($k, $v) => '--nr-' . $k . ':' . $v . ';', array_keys($vars), $vars)) . '}';
+			foreach ($s['colors'] as $theme => $colors) {
+				$lines = '';
+				foreach (self::colorVars($colors) as $name => $color) $lines .= $name . ':' . $color . ';';
+				if ($lines) $css .= '[data-style="' . $theme . '"] [data-newsroom-type="' . $type . '"],[data-style="' . $theme . '"][data-newsroom-type="' . $type . '"]{' . $lines . '}';
+			}
+		}
+		return $css ? '<style>' . $css . '</style>' . "\n" : '';
+	}
+
+	/** A type's look as variables (without "--nr-") */
+	public static function vars(string $type): array
+	{
+		$s = nrSettings::type($type);
+		$rem = fn ($v) => $v . 'rem';
+		return [
+			'image-ratio'       => $s['imageRatio'],
+			'image-radius'      => $rem($s['imageRadius']),
+			'zoom'              => $s['imageZoom'] ? '1.03' : '1',
+			'card-padding'      => $rem($s['cardTile'] ? $s['cardPadding'] : 0),
+			'card-radius'       => $rem($s['cardRadius']),
+			'title-size'        => $rem($s['titleSize']),
+			'gap'               => $rem($s['gap']),
+			'lead-gap'          => $rem($s['leadGap']),
+			'head-image-ratio'  => $s['headImageRatio'],
+			'head-image-radius' => $rem($s['headImageRadius']),
+		];
+	}
+
+	/** Colours of a variant as variables ("--nr-category" => "#…") */
+	public static function colorVars(array $colors): array
+	{
+		$names = ['tile' => 'tile', 'category' => 'category', 'date' => 'date', 'filter' => 'filter', 'headCategory' => 'head-category', 'headMeta' => 'head-meta'];
+		$out = [];
+		foreach ($colors as $key => $color) if (isset($names[$key]) && $color) $out['--nr-' . $names[$key]] = $color;
+		return $out;
+	}
+
 	/** The categories of an overview: id => name (the id fixed, older ones: their slug) */
 	public static function categories(?Page $overview): array
 	{

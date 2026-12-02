@@ -33,7 +33,7 @@ $posts = nrPosts::posts([
 ]);
 
 if ($posts->isNotEmpty()) {
-	snippet('newsroom/items', ['posts' => $posts, 'display' => $display, 'show' => $show]);
+	snippet('newsroom/items', ['type' => $source, 'posts' => $posts, 'display' => $display, 'show' => $show]);
 }
 
 // all posts: the overview (of the one type)

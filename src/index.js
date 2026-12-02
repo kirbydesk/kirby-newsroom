@@ -1,3 +1,5 @@
+// (the preview of a type's look in the Project Wizard: the website's CSS)
+import './css/styles.css';
 import pwposts from './blocks/Posts.vue';
 import Newsroom from './pw/Newsroom.vue';
 

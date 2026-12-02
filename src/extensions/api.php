@@ -29,6 +29,35 @@ return [
 				return $items;
 			},
 		],
+		// the preview of a type's look: its newest posts, its categories, a
+		// post's author, the variants switched on
+		[
+			'pattern' => 'newsroom/pw/sample',
+			'method'  => 'GET',
+			'action'  => function () use ($guard) {
+				$guard();
+				$type  = nrSettings::source((string) get('type'));
+				$posts = [];
+				foreach (nrPosts::posts(['types' => [$type], 'limit' => 7]) as $post) {
+					$image = $post->content()->get('teaserImage')->toFile();
+					$posts[] = [
+						'title'    => $post->title()->value(),
+						'date'     => nrPosts::date($post),
+						'category' => nrPosts::category($post),
+						'image'    => $image ? $image->thumb(['width' => 800, 'format' => 'webp'])->url() : null,
+						'teaser'   => nrPosts::teaser($post, 140),
+						'author'   => nrPosts::author($post),
+					];
+				}
+				$user = kirby()->user();
+				return [
+					'posts'      => $posts,
+					'categories' => array_values(nrPosts::categories(nrPosts::overview($type))),
+					'author'     => ['name' => $user ? ((string) $user->name()->value() ?: $user->email()) : '', 'avatar' => $user?->avatar()?->thumb(['width' => 96, 'height' => 96, 'crop' => true])->url()],
+					'themes'     => array_map(fn ($theme) => ['value' => $theme, 'text' => t('pw.option.' . $theme)], class_exists('pwConfig') ? pwConfig::activeVariants() : ['default']),
+				];
+			},
+		],
 		[
 			'pattern' => 'newsroom/pw/settings',
 			'method'  => 'GET',
@@ -71,7 +100,17 @@ return [
 						'author'   => nrPosts::author($post),
 					];
 				}
-				return $out;
+				// (the type's look: its variables, the colours of the block's variant)
+				$type     = $types[0];
+				$colors   = nrSettings::type($type)['colors'][(string) get('theme', 'default')] ?? [];
+				$vars     = [];
+				foreach (nrPosts::vars($type) as $key => $value) $vars['--nr-' . $key] = $value;
+				return [
+					'posts' => $out,
+					'type'  => $type,
+					'tile'  => nrSettings::type($type)['cardTile'],
+					'vars'  => $vars + nrPosts::colorVars($colors),
+				];
 			},
 		],
 	],

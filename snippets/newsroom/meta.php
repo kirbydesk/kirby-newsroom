@@ -1,6 +1,7 @@
 <?php
-/** The line below a title: date · author (what $show asks for) */
+/** The line below a title: (category ·) date · author (what $show asks for) */
 $parts = [];
+if (!empty($category)) $parts[] = '<span data-newsroom-category>' . esc($category) . '</span>';
 if (in_array('date', $show, true) && ($date = nrPosts::date($post))) {
 	$parts[] = '<time datetime="' . nrPosts::isoDate($post) . '">' . esc($date) . '</time>';
 }

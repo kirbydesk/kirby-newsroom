@@ -3,8 +3,9 @@
 /**
  * The settings of the newsroom (Project Wizard › Newsroom), stored in
  * content/.projectwizard/newsroom.json: per type (blog, news) whether it is
- * on, the posts per page, paging, the date's format,
- * the date in the address and what a post's head shows.
+ * on, the posts per page, paging, the date's format, the date in the
+ * address, what a post's head and the overview's list show, and the look
+ * of the posts in lists and of a post's head (with colours per variant).
  */
 class nrSettings
 {
@@ -12,24 +13,94 @@ class nrSettings
 
 	public const TYPE_DEFAULTS = [
 		'blog' => [
-			'enabled'    => true,
-			'perPage'    => 9,
-			'paging'     => 'pages',
-			'dateFormat' => 'long',
-			'slugDate'   => 'year',
-			'showAuthor' => true,
+			'enabled'      => true,
+			'perPage'      => 9,
+			'paging'       => 'pages',
+			'dateFormat'   => 'long',
+			'slugDate'     => 'year',
+			'showAuthor'   => true,
 			'showCategory' => true,
+			// the overview's list
+			'listDisplay'  => 'cards',
+			'listShow'     => ['image', 'date', 'category', 'teaser'],
+			'listLead'     => true,
+			'listFilter'   => true,
+			// the look of the posts in lists (overview and block)
+			'imageRatio'   => '3/2',
+			'imageRadius'  => 0.5,
+			'imageZoom'    => true,
+			'cardTile'     => true,
+			'cardPadding'  => 0.75,
+			'cardRadius'   => 0.5,
+			'titleSize'    => 1.25,
+			'gap'          => 2,
+			'leadGap'      => 2.5,
+			'filterStyle'  => 'pills',
+			'pagingStyle'  => 'boxes',
+			// the look of a post's head
+			'headAlign'       => 'left',
+			'headWidth'       => 'content',
+			'headTitleSize'   => '3xl',
+			'headImage'       => 'below',
+			'headImageRatio'  => '21/9',
+			'headImageRadius' => 0.5,
+			'headAuthor'      => 'image',
+			'headCategory'    => 'above',
+			// colours per variant (empty: the variant's own)
+			'colors'       => [],
 		],
 		'news' => [
-			'enabled'    => true,
-			'perPage'    => 12,
-			'paging'     => 'pages',
-			'dateFormat' => 'short',
-			'slugDate'   => 'year',
-			'showAuthor' => false,
+			'enabled'      => true,
+			'perPage'      => 12,
+			'paging'       => 'pages',
+			'dateFormat'   => 'short',
+			'slugDate'     => 'year',
+			'showAuthor'   => false,
 			'showCategory' => true,
+			'listDisplay'  => 'cards',
+			'listShow'     => ['image', 'date', 'category'],
+			'listLead'     => true,
+			'listFilter'   => true,
+			'imageRatio'   => '16/9',
+			'imageRadius'  => 0.25,
+			'imageZoom'    => false,
+			'cardTile'     => false,
+			'cardPadding'  => 0.75,
+			'cardRadius'   => 0.25,
+			'titleSize'    => 1.05,
+			'gap'          => 1.5,
+			'leadGap'      => 2,
+			'filterStyle'  => 'underline',
+			'pagingStyle'  => 'text',
+			'headAlign'       => 'left',
+			'headWidth'       => 'narrow',
+			'headTitleSize'   => '2xl',
+			'headImage'       => 'below',
+			'headImageRatio'  => '16/9',
+			'headImageRadius' => 0.25,
+			'headAuthor'      => 'name',
+			'headCategory'    => 'date',
+			'colors'       => [],
 		],
 	];
+
+	/** The choices (the first: the fallback) */
+	public const CHOICES = [
+		'listDisplay'    => ['cards', 'list', 'compact'],
+		'imageRatio'     => ['3/2', '4/3', '16/9', '1/1'],
+		'filterStyle'    => ['pills', 'underline', 'text'],
+		'pagingStyle'    => ['boxes', 'text'],
+		'headAlign'      => ['left', 'center'],
+		'headWidth'      => ['content', 'narrow', 'full'],
+		'headTitleSize'  => ['3xl', 'md', 'lg', 'xl', '2xl'],
+		'headImage'      => ['below', 'above', 'none'],
+		'headImageRatio' => ['21/9', '16/9', '3/2'],
+		'headAuthor'     => ['image', 'name'],
+		'headCategory'   => ['above', 'date'],
+	];
+	public const SHOW    = ['image', 'date', 'category', 'author', 'teaser'];
+	public const LENGTHS = ['imageRadius' => 3, 'cardPadding' => 3, 'cardRadius' => 3, 'titleSize' => 4, 'gap' => 6, 'leadGap' => 6, 'headImageRadius' => 3];
+	public const COLORS  = ['tile', 'category', 'date', 'filter', 'headCategory', 'headMeta'];
 
 	public const PAGING       = ['pages', 'more'];
 	public const DATE_FORMATS = ['long', 'short', 'relative'];
@@ -96,7 +167,7 @@ class nrSettings
 	{
 		$bool = fn ($v) => in_array($v, [true, 'true', 1, '1'], true);
 		$pick = fn ($v, array $allowed) => in_array($v, $allowed, true) ? $v : $allowed[0];
-		return [
+		$out = [
 			'enabled'      => $bool($values['enabled']),
 			'perPage'      => max(1, min(60, (int) $values['perPage'])),
 			'paging'       => $pick($values['paging'], self::PAGING),
@@ -104,6 +175,28 @@ class nrSettings
 			'slugDate'     => $pick($values['slugDate'], ['year', 'none', 'month']),
 			'showAuthor'   => $bool($values['showAuthor']),
 			'showCategory' => $bool($values['showCategory']),
+			'listShow'     => array_values(array_intersect(self::SHOW, (array) $values['listShow'])),
+			'listLead'     => $bool($values['listLead']),
+			'listFilter'   => $bool($values['listFilter']),
+			'imageZoom'    => $bool($values['imageZoom']),
+			'cardTile'     => $bool($values['cardTile']),
 		];
+		foreach (self::CHOICES as $key => $allowed) {
+			// (the type's own start first, then the others)
+			$out[$key] = $pick($values[$key], array_values(array_unique([self::TYPE_DEFAULTS[$type][$key], ...$allowed])));
+		}
+		foreach (self::LENGTHS as $key => $max) {
+			$out[$key] = round(max(0, min($max, (float) $values[$key])), 2);
+		}
+		// colours: per variant, hex values only
+		$out['colors'] = [];
+		foreach ((array) $values['colors'] as $theme => $colors) {
+			if (!is_array($colors) || !preg_match('/^[a-z0-9]+$/', (string) $theme)) continue;
+			foreach (self::COLORS as $key) {
+				$color = trim((string) ($colors[$key] ?? ''));
+				if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $color)) $out['colors'][$theme][$key] = $color;
+			}
+		}
+		return $out;
 	}
 }
