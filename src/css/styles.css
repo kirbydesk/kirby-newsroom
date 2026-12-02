@@ -55,6 +55,18 @@
 		border-radius: var(--nr-head-image-radius, 0.5rem);
 	}
 }
+/* (the image's own format and cropping, set on its file, do not count
+   here: the head's format of Newsroom › Blog / News › Post) */
+[data-newsroom-image] figure[data-ratio] > div,
+[data-newsroom-image] figure > div {
+	aspect-ratio: var(--nr-head-image-ratio, 21 / 9);
+	overflow: hidden;
+	border-radius: var(--nr-head-image-radius, 0.5rem);
+}
+[data-newsroom-image] figure > div img {
+	height: 100%;
+	object-fit: cover;
+}
 /* (above the head: the gap below it) */
 [data-newsroom-image]:has(+ [data-newsroom-head]) { margin: 1rem 0 0.5rem; }
 

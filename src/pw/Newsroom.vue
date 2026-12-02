@@ -357,6 +357,12 @@ export default {
 	},
 	methods: {
 		take(values) {
+			// (no colours yet: PHP sends an empty list – an object, so the
+			// variants' colours can be set)
+			for (const type of Object.keys(values || {})) {
+				const colors = values[type].colors;
+				if (!colors || Array.isArray(colors)) values[type].colors = {};
+			}
 			this.values = values;
 			this.saved = JSON.stringify(values);
 		},
