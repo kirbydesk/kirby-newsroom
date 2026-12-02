@@ -1,6 +1,6 @@
 {
 	"name": "kirbydesk/kirby-newsroom",
-	"version": "0.4.7",
+	"version": "0.4.8",
 	"description": "Blog and news for Kirby CMS – an extension of kirby-pagewizard",
 	"type": "kirby-plugin",
 	"keywords": [
