@@ -70,8 +70,7 @@
 [data-newsroom-meta] {
 	margin: 0;
 	font-size: 0.875rem;
-	color: var(--nr-date, var(--element-editor-text));
-	opacity: 0.75;
+	color: var(--nr-date, color-mix(in srgb, var(--element-editor-text) 75%, transparent));
 }
 /* (the category in the date's line) */
 [data-newsroom-meta] [data-newsroom-category] { display: inline; font-size: inherit; letter-spacing: 0.04em; }

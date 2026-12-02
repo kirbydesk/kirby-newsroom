@@ -102,6 +102,20 @@ class nrSettings
 	public const LENGTHS = ['imageRadius' => 3, 'cardPadding' => 3, 'cardRadius' => 3, 'titleSize' => 4, 'gap' => 6, 'leadGap' => 6, 'headImageRadius' => 3];
 	public const COLORS  = ['tile', 'category', 'date', 'filter', 'headCategory', 'headMeta'];
 
+	/** The colours' start per variant (as the blocks' own: light variants, then dark ones) */
+	public const COLOR_DEFAULTS = [
+		'default'  => ['tile' => '#F5F5F5', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
+		'variant'  => ['tile' => '#FFFFFF', 'category' => '#1D548B', 'date' => '#737373', 'filter' => '#1D548B', 'headCategory' => '#1D548B', 'headMeta' => '#737373'],
+		'variant2' => ['tile' => '#FFFFFF1A', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
+		'variant3' => ['tile' => '#FFFFFF1A', 'category' => '#8CBAE7', 'date' => '#FFFFFFBF', 'filter' => '#FFFFFF', 'headCategory' => '#8CBAE7', 'headMeta' => '#FFFFFFBF'],
+	];
+
+	/** A type's colours of a variant: the start, its own ones over it */
+	public static function colors(string $type, string $theme): array
+	{
+		return array_merge(self::COLOR_DEFAULTS[$theme] ?? self::COLOR_DEFAULTS['default'], self::type($type)['colors'][$theme] ?? []);
+	}
+
 	public const PAGING       = ['pages', 'more'];
 	public const DATE_FORMATS = ['long', 'short', 'relative'];
 	public const SLUG_DATES   = ['none', 'year', 'month'];

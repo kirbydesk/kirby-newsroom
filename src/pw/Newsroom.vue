@@ -7,29 +7,70 @@
 	     and discard(), asks askLeave() before another page and shows the
 	     count sent with "pending". -->
 	<div class="nr-pw">
-		<p v-if="!values" class="nr-pw-note">…</p>
+		<p v-if="!values || !defaults" class="pw-block-view-intro">…</p>
 		<template v-else>
-			<div class="nr-pw-head">
-				<nav class="nr-pw-tabs">
-					<button v-for="t in tabs" :key="t.key" type="button" :aria-current="tab === t.key ? 'true' : undefined" @click="tab = t.key">
-						<k-icon :type="t.icon" />{{ $t('newsroom.pw.tab.' + t.key) }}
-					</button>
-				</nav>
+			<!-- the tabs: in the page's title row, as on the block pages -->
+			<div class="nr-pw-portal">
+				<pw-portal to=".pw-wizard .pw-page-title-row">
+					<k-tabs class="pw-block-view-tabs" :tab="tab" :tabs="tabButtons" />
+				</pw-portal>
 			</div>
+			<p v-if="tab !== 'settings'" class="pw-block-view-intro">{{ $t('newsroom.pw.' + tab + '.intro') }}</p>
 
-			<p v-if="tab !== 'settings'" class="nr-pw-intro">{{ $t('newsroom.pw.' + tab + '.intro') }}</p>
-			<k-form :key="type + '-' + tab" :fields="fields" :value="values[type]" @input="input" />
-
-			<!-- the colours: per variant, the variant chosen above them -->
-			<section v-if="colorKeys.length" class="nr-pw-colors">
-				<header class="nr-pw-colors-head">
-					<div class="k-headline-field"><h2 class="k-headline">{{ $t('newsroom.pw.colors') }}</h2></div>
-					<nav class="nr-pw-themes">
-						<button v-for="option in themes" :key="option.value" type="button" :aria-current="theme === option.value ? 'true' : undefined" @click="theme = option.value">{{ option.text }}</button>
-					</nav>
-				</header>
-				<k-form :key="type + '-' + tab + '-' + theme" :fields="colorFields" :value="colorValue" @input="inputColors" />
-				<p class="nr-pw-help">{{ $t('newsroom.pw.colors.help') }}</p>
+			<!-- the groups: cards of rows, as on the wizard's other pages -->
+			<section v-for="section in sections" :key="type + '-' + tab + '-' + section.key" class="pw-card-section">
+				<div class="pw-card-heading-row">
+					<h3 class="pw-card-heading">{{ section.label }}</h3>
+					<!-- (colours: per variant) -->
+					<span v-if="section.colors" class="pw-pill pw-theme-switch" role="group">
+						<button v-for="t in themes" :key="'th-' + t" type="button" class="pw-tool" :aria-pressed="theme === t ? 'true' : 'false'" @click="theme = t">
+							<span class="pw-variant-dot is-small" :style="{ backgroundColor: variantBackground(t) }"></span>{{ $t('pw.option.' + t) }}
+						</button>
+					</span>
+				</div>
+				<div class="pw-card pw-field-table">
+					<pw-block-values
+						v-if="section.colors"
+						:theme="theme"
+						:labels="labels"
+						:defaults="colorDefaults(section.colors)"
+						:overrides="v.colors || {}"
+						:show-only="section.colors"
+						:hide-section-headers="true"
+						@update:overrides="input({ colors: $event })"
+					/>
+					<template v-for="row in section.rows">
+						<!-- a number (rem, or without a unit): the wizard's own row -->
+						<pw-block-values
+							v-if="row.unit !== undefined"
+							:key="row.key"
+							:labels="labels"
+							:defaults="numberDefaults(row)"
+							:overrides="numberOverrides(row)"
+							:show-only="[row.key]"
+							:hide-section-headers="true"
+							@update:overrides="inputNumber(row, $event)"
+						/>
+						<!-- a choice (one, or several: what a list shows) -->
+						<div v-else :key="row.key" class="pw-field-row">
+							<div class="k-input" data-type="text">
+								<span class="k-input-element pw-field-row-inner">
+									<div class="pw-field-row-label-col">
+										<label class="pw-field-row-label">{{ row.label }}</label>
+									</div>
+									<div class="pw-field-row-options">
+										<span v-if="row.multiple" class="pw-pill" role="group">
+											<button v-for="option in row.options" :key="option.value" type="button" class="pw-tool" :aria-pressed="(v[row.key] || []).includes(option.value) ? 'true' : 'false'" @click="toggleMulti(row, option.value)">{{ option.text }}</button>
+										</span>
+										<k-toggles-input v-else :value="choiceValue(row)" :options="row.options" :grow="false" :required="true" @input="inputChoice(row, $event)" />
+									</div>
+								</span>
+								<k-button v-if="isChanged(row)" class="pw-field-reset" :text="$t('prw.label.reset')" icon="undo" size="xs" variant="filled" @click="reset(row)" />
+							</div>
+						</div>
+					</template>
+				</div>
+				<k-text v-if="section.help" size="tiny" class="k-help pw-card-help" :html="section.help" />
 			</section>
 
 			<!-- the preview: in the wizard's right column -->
@@ -42,7 +83,7 @@
 								<!-- a post's head -->
 								<template v-if="tab === 'head'">
 									<div data-block="newsroom-head" :data-head-width="v.headWidth">
-										<figure v-if="v.headImage === 'above'" data-newsroom-image><img v-if="headPost.image" :src="headPost.image" alt="" /><span v-else class="nr-pw-noimage"></span></figure>
+										<figure v-if="v.headImage === 'above'" data-newsroom-image><span class="pw-media-preview-photo nr-pw-photo"></span></figure>
 										<header data-newsroom-head :data-align="v.headAlign">
 											<p v-if="v.showCategory && headPost.category && v.headCategory === 'above'" data-newsroom-category>{{ headPost.category }}</p>
 											<h1 :data-heading-size="v.headTitleSize">{{ headPost.title }}</h1>
@@ -54,27 +95,26 @@
 												</p>
 											</div>
 										</header>
-										<figure v-if="v.headImage === 'below'" data-newsroom-image><img v-if="headPost.image" :src="headPost.image" alt="" /><span v-else class="nr-pw-noimage"></span></figure>
+										<figure v-if="v.headImage === 'below'" data-newsroom-image><span class="pw-media-preview-photo nr-pw-photo"></span></figure>
 									</div>
 								</template>
 
 								<!-- the overview's list -->
 								<template v-else>
-									<p v-if="!sample.posts.length" data-newsroom-empty>{{ $t('newsroom.empty') }}</p>
-									<template v-else>
-										<nav v-if="v.listFilter && sample.categories.length" data-newsroom-filter :data-variant="v.filterStyle">
+									<template v-if="dummy.length">
+										<nav v-if="v.listFilter" data-newsroom-filter :data-variant="v.filterStyle">
 											<a href="#" aria-current="page" @click.prevent>{{ $t('newsroom.filter.all') }}</a>
-											<a v-for="name in sample.categories" :key="name" href="#" @click.prevent>{{ name }}</a>
+											<a v-for="name in categories" :key="name" href="#" @click.prevent>{{ name }}</a>
 										</nav>
 										<div v-if="v.listLead" data-newsroom-items data-display="lead" :data-card="v.cardTile ? 'tile' : null">
 											<article data-newsroom-item data-large>
 												<a href="#" @click.prevent>
-													<div data-newsroom-thumb><img v-if="sample.posts[0].image" :src="sample.posts[0].image" alt="" /><span v-else class="nr-pw-noimage"></span></div>
+													<div data-newsroom-thumb><span class="pw-media-preview-photo nr-pw-photo"></span></div>
 													<div data-newsroom-text>
-														<p v-if="shows('category') && sample.posts[0].category" data-newsroom-category>{{ sample.posts[0].category }}</p>
-														<h3 data-newsroom-title>{{ sample.posts[0].title }}</h3>
-														<p v-if="meta(sample.posts[0])" data-newsroom-meta>{{ meta(sample.posts[0]) }}</p>
-														<p v-if="shows('teaser') && sample.posts[0].teaser" data-newsroom-teaser>{{ sample.posts[0].teaser }}</p>
+														<p v-if="shows('category') && dummy[0].category" data-newsroom-category>{{ dummy[0].category }}</p>
+														<h3 data-newsroom-title>{{ dummy[0].title }}</h3>
+														<p v-if="meta(dummy[0])" data-newsroom-meta>{{ meta(dummy[0]) }}</p>
+														<p v-if="shows('teaser') && dummy[0].teaser" data-newsroom-teaser>{{ dummy[0].teaser }}</p>
 													</div>
 												</a>
 											</article>
@@ -82,7 +122,7 @@
 										<div v-if="listPosts.length" data-newsroom-items :data-display="v.listDisplay" :data-card="v.cardTile ? 'tile' : null">
 											<article v-for="(post, i) in listPosts" :key="i" data-newsroom-item>
 												<a href="#" @click.prevent>
-													<div v-if="shows('image')" data-newsroom-thumb><img v-if="post.image" :src="post.image" alt="" /><span v-else class="nr-pw-noimage"></span></div>
+													<div v-if="shows('image')" data-newsroom-thumb><span class="pw-media-preview-photo nr-pw-photo"></span></div>
 													<div data-newsroom-text>
 														<p v-if="shows('category') && post.category" data-newsroom-category>{{ post.category }}</p>
 														<h3 data-newsroom-title>{{ post.title }}</h3>
@@ -108,12 +148,6 @@
 </template>
 
 <script>
-// the colour fields per tab (stored per variant)
-const COLORS = {
-	list: ['tile', 'category', 'date', 'filter'],
-	head: ['headCategory', 'headMeta'],
-};
-
 export default {
 	props: {
 		view: { type: String, default: null },
@@ -131,6 +165,8 @@ export default {
 			values: null,
 			saved: 'null',
 			sample: { posts: [], categories: [], author: {}, themes: [] },
+			// the wizard's preview data (the variants and their colours)
+			preview: null,
 		};
 	},
 	computed: {
@@ -141,90 +177,92 @@ export default {
 		v() {
 			return this.values[this.type];
 		},
+		// the type's start values (the reset)
+		defaults() {
+			return this.sample.defaults || null;
+		},
 		pending() {
 			return this.values && JSON.stringify(this.values) !== this.saved ? 1 : 0;
 		},
-		themes() {
-			return this.sample.themes.length ? this.sample.themes : [{ value: 'default', text: this.$t('pw.option.default') }];
-		},
-		fields() {
+		// the rows per tab, in groups (cards)
+		sections() {
 			const t = (key) => this.$t('newsroom.pw.' + key);
 			const options = (key, list) => list.map((value) => ({ value, text: t(key + '.' + value) }));
 			const plain = (list) => list.map((value) => ({ value, text: value }));
-			const rem = (label, max, width = '1/2') => ({ type: 'number', label: t(label), min: 0, max, step: 0.05, after: 'rem', width });
-			const off = !this.v.enabled;
+			const onOff = [{ value: 'false', text: this.$t('off') }, { value: 'true', text: this.$t('on') }];
+			const choice = (key, opts, label = t(key)) => ({ key, label, options: opts });
+			const toggle = (key, label = t(key), texts = null) => ({ key, label, bool: true, options: texts ? [{ value: 'false', text: texts[0] }, { value: 'true', text: texts[1] }] : onOff });
+			const rem = (key, max, label = t(key)) => ({ key, label, unit: 'rem', step: 0.05, min: 0, max });
 
 			if (this.tab === 'list') {
-				return {
-					images: { type: 'headline', label: t('images') },
-					imageRatio: { type: 'toggles', label: t('imageRatio'), options: plain(['3/2', '4/3', '16/9', '1/1']), width: '1/2' },
-					imageRadius: rem('imageRadius', 3, '1/4'),
-					imageZoom: { type: 'toggle', label: t('imageZoom'), width: '1/4' },
-					cards: { type: 'headline', label: t('cards') },
-					cardTile: { type: 'toggle', label: t('cardTile'), text: [t('cardTile.off'), t('cardTile.on')], width: '1/4' },
-					cardPadding: { ...rem('cardPadding', 3, '1/4'), disabled: !this.v.cardTile },
-					cardRadius: { ...rem('cardRadius', 3, '1/4'), disabled: !this.v.cardTile },
-					titleSize: rem('titleSize', 4, '1/4'),
-					spacing: { type: 'headline', label: t('spacing') },
-					gap: rem('gap', 6),
-					leadGap: rem('leadGap', 6),
-					filterPaging: { type: 'headline', label: t('filterPaging') },
-					filterStyle: { type: 'toggles', label: t('filterStyle'), options: options('filterStyle', ['pills', 'underline', 'text']), width: '1/2' },
-					pagingStyle: { type: 'toggles', label: t('pagingStyle'), options: options('pagingStyle', ['boxes', 'text']), width: '1/2' },
-				};
+				return [
+					{ key: 'images', label: t('images'), help: t('imageZoom.help'), rows: [choice('imageRatio', plain(['3/2', '4/3', '16/9', '1/1'])), rem('imageRadius', 3), toggle('imageZoom')] },
+					{ key: 'cards', label: t('cards'), rows: [toggle('cardTile', t('cardTile'), [t('cardTile.off'), t('cardTile.on')]), ...(this.v.cardTile ? [rem('cardPadding', 3), rem('cardRadius', 3)] : []), rem('titleSize', 4)] },
+					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['tile', 'category', 'date', 'filter'], rows: [] },
+					{ key: 'spacing', label: t('spacing'), rows: [rem('gap', 6), rem('leadGap', 6)] },
+					{ key: 'filterPaging', label: t('filterPaging'), rows: [choice('filterStyle', options('filterStyle', ['pills', 'underline', 'text'])), choice('pagingStyle', options('pagingStyle', ['boxes', 'text']))] },
+				];
 			}
 			if (this.tab === 'head') {
-				return {
-					arrangement: { type: 'headline', label: t('arrangement') },
-					headAlign: { type: 'toggles', label: t('headAlign'), options: options('headAlign', ['left', 'center']), width: '1/3' },
-					headWidth: { type: 'toggles', label: t('headWidth'), options: options('headWidth', ['narrow', 'content', 'full']), width: '2/3' },
-					headTitleSize: { type: 'toggles', label: t('headTitleSize'), options: plain(['md', 'lg', 'xl', '2xl', '3xl']) },
-					image: { type: 'headline', label: t('image') },
-					headImage: { type: 'toggles', label: t('headImage'), options: options('headImage', ['below', 'above', 'none']) },
-					headImageRatio: { type: 'toggles', label: t('headImageRatio'), options: plain(['21/9', '16/9', '3/2']), width: '1/2' },
-					headImageRadius: rem('headImageRadius', 3),
-					details: { type: 'headline', label: t('details') },
-					headAuthor: { type: 'toggles', label: t('headAuthor'), options: options('headAuthor', ['image', 'name']), width: '1/2' },
-					headCategory: { type: 'toggles', label: t('headCategory'), options: options('headCategory', ['above', 'date']), width: '1/2' },
-				};
+				return [
+					{ key: 'arrangement', label: t('arrangement'), rows: [choice('headAlign', options('headAlign', ['left', 'center'])), choice('headWidth', options('headWidth', ['narrow', 'content', 'full'])), choice('headTitleSize', plain(['md', 'lg', 'xl', '2xl', '3xl']))] },
+					{ key: 'image', label: t('image'), rows: [choice('headImage', options('headImage', ['below', 'above', 'none'])), ...(this.v.headImage !== 'none' ? [choice('headImageRatio', plain(['21/9', '16/9', '3/2'])), rem('headImageRadius', 3)] : [])] },
+					{ key: 'details', label: t('details'), rows: [choice('headAuthor', options('headAuthor', ['image', 'name'])), choice('headCategory', options('headCategory', ['above', 'date']))] },
+					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['headCategory', 'headMeta'], rows: [] },
+				];
 			}
-			return {
-				enabled: { type: 'toggle', label: t('enabled'), help: t('enabled.help'), width: '1/2' },
-				perPage: { type: 'number', label: t('perPage'), min: 1, max: 60, width: '1/2', disabled: off },
-				paging: { type: 'toggles', label: t('paging'), options: options('paging', ['pages', 'more']), width: '1/2', disabled: off },
-				dateFormat: { type: 'toggles', label: t('dateFormat'), options: options('dateFormat', ['long', 'short', 'relative']), width: '1/2', disabled: off },
-				slugDate: { type: 'toggles', label: t('slugDate'), help: t('slugDate.help'), options: options('slugDate', ['none', 'year', 'month']), disabled: off },
-				showCategory: { type: 'toggle', label: t('head'), text: t('showCategory'), width: '1/2', disabled: off },
-				showAuthor: { type: 'toggle', label: ' ', text: t('showAuthor'), width: '1/2', disabled: off },
-				list: { type: 'headline', label: t('list') },
-				listDisplay: { type: 'toggles', label: t('listDisplay'), options: ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) })), width: '1/2', disabled: off },
-				listShow: { type: 'checkboxes', label: t('listShow'), columns: 3, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })), width: '1/2', disabled: off },
-				listLead: { type: 'toggle', label: t('listLead'), text: t('listLead.text'), width: '1/2', disabled: off },
-				listFilter: { type: 'toggle', label: t('listFilter'), text: t('listFilter.text'), width: '1/2', disabled: off },
-			};
+			return [
+				{ key: 'general', label: t('general'), help: t('enabled.help'), rows: [toggle('enabled'), ...(this.v.enabled ? [{ key: 'perPage', label: t('perPage'), unit: '', step: 1, min: 1, max: 60 }, choice('paging', options('paging', ['pages', 'more'])), choice('dateFormat', options('dateFormat', ['long', 'short', 'relative'])), choice('slugDate', options('slugDate', ['none', 'year', 'month']))] : [])] },
+				...(this.v.enabled ? [
+					{ key: 'head', label: t('head'), rows: [toggle('showCategory'), toggle('showAuthor')] },
+					{ key: 'list', label: t('list'), rows: [choice('listDisplay', ['cards', 'list', 'compact'].map((value) => ({ value, text: this.$t('newsroom.display.' + value) }))), { key: 'listShow', label: t('listShow'), multiple: true, options: ['image', 'date', 'category', 'author', 'teaser'].map((value) => ({ value, text: this.$t('newsroom.show.' + value) })) }, toggle('listLead', t('listLead'), [t('listLead.off'), t('listLead.text')]), toggle('listFilter', t('listFilter'), [t('cardTile.off'), t('listFilter.text')])] },
+				] : []),
+			];
 		},
-		colorKeys() {
-			return COLORS[this.tab] || [];
+		// the rows' labels for the wizard's value rows
+		labels() {
+			const out = {};
+			for (const section of this.sections) {
+				for (const row of section.rows) out[row.key] = row.label;
+				for (const key of section.colors || []) out[key] = this.$t('newsroom.pw.color.' + key);
+			}
+			return out;
 		},
-		colorFields() {
-			return Object.fromEntries(this.colorKeys.map((key) => [key, { type: 'color', label: this.$t('newsroom.pw.color.' + key), format: 'hex', alpha: false, width: '1/2' }]));
+		tabButtons() {
+			return this.tabs.map((t) => ({ name: t.key, icon: t.icon, label: this.$t('newsroom.pw.tab.' + t.key), click: () => { this.tab = t.key; } }));
 		},
-		colorValue() {
-			return { ...((this.v.colors || {})[this.theme] || {}) };
+		// the variants switched on (the wizard's preview data)
+		themes() {
+			return ['default', ...((this.preview && this.preview.variants) || [])];
+		},
+		// the preview's posts: samples with the wizard's texts and picture,
+		// so every part of the look shows
+		categories() {
+			return this.sample.categories.length ? this.sample.categories.slice(0, 3) : [this.$t('newsroom.field.category')];
+		},
+		dummy() {
+			const titles = ['prw.preview.heading', 'prw.sample.item.title', 'prw.preview.faq.question.1', 'prw.preview.faq.question.2', 'prw.preview.faq.question.3', 'prw.preview.feature.title', 'prw.preview.step.title'];
+			return titles.map((key, i) => ({
+				title: this.$t(key),
+				category: this.categories[i % this.categories.length],
+				date: this.$t('newsroom.pw.dateFormat.' + (this.v.dateFormat || 'long')),
+				author: this.sample.author.name,
+				teaser: this.$t(i ? 'prw.preview.card.text' : 'prw.preview.card.textLong'),
+			}));
 		},
 		// the posts below the newest (that one: above the list)
 		listPosts() {
-			return (this.v.listLead ? this.sample.posts.slice(1) : this.sample.posts).slice(0, 6);
+			return (this.v.listLead ? this.dummy.slice(1) : this.dummy).slice(0, 6);
 		},
 		headPost() {
-			return this.sample.posts[0] || { title: this.$t('newsroom.' + this.type + '.post'), date: '', category: '' };
+			return this.dummy[0];
 		},
 		// the look as variables – as nrPosts::style(), the colours of the
 		// variant shown
 		vars() {
 			const v = this.v;
 			const rem = (n) => n + 'rem';
-			const colors = (v.colors || {})[this.theme] || {};
+			const colors = { ...((this.sample.colors || {})[this.theme] || {}), ...((v.colors || {})[this.theme] || {}) };
 			const names = { tile: 'tile', category: 'category', date: 'date', filter: 'filter', headCategory: 'head-category', headMeta: 'head-meta' };
 			return {
 				'--nr-image-ratio': v.imageRatio,
@@ -250,13 +288,20 @@ export default {
 		},
 		type: {
 			immediate: true,
-			handler() {
+			handler(type) {
 				this.loadSample();
+				// (the page's title: the type, as in the menu)
+				this.$emit('title', { text: this.$t('newsroom.' + type), icon: type === 'news' ? 'megaphone' : 'edit' });
 			},
 		},
 	},
 	async created() {
 		this.take(await this.$api.get('newsroom/pw/settings'));
+		try {
+			this.preview = await this.$api.get('projectwizard/preview');
+		} catch (e) {
+			this.preview = null;
+		}
 	},
 	mounted() {
 		// (the wizard's right column: the preview)
@@ -286,10 +331,45 @@ export default {
 		input(changes) {
 			this.values = { ...this.values, [this.type]: { ...this.v, ...changes } };
 		},
-		inputColors(changes) {
-			const colors = { ...(this.v.colors || {}), [this.theme]: { ...this.colorValue, ...changes } };
-			this.input({ colors });
+		// a number row: its value with the unit for the wizard's row, a value
+		// of its own only where it differs from the start
+		numberDefaults(row) {
+			return { values: { vars: { [row.key]: { value: this.defaults[row.key] + row.unit, unit: row.unit, step: row.step, min: row.min, max: row.max } } } };
 		},
+		numberOverrides(row) {
+			return this.v[row.key] === this.defaults[row.key] ? {} : { [row.key]: this.v[row.key] + row.unit };
+		},
+		inputNumber(row, overrides) {
+			const value = overrides[row.key] !== undefined ? parseFloat(overrides[row.key]) : this.defaults[row.key];
+			this.input({ [row.key]: isNaN(value) ? this.defaults[row.key] : value });
+		},
+		// the colours: one value per variant, the start as the blocks' own
+		colorDefaults(keys) {
+			const start = this.sample.colors || {};
+			return { colors: { colors: Object.fromEntries(keys.map((key) => [key, Object.fromEntries(this.themes.map((t) => [t, (start[t] || start.default || {})[key] || '']))])) } };
+		},
+		choiceValue(row) {
+			return row.bool ? String(!!this.v[row.key]) : this.v[row.key];
+		},
+		inputChoice(row, value) {
+			this.input({ [row.key]: row.bool ? value === 'true' : value });
+		},
+		toggleMulti(row, value) {
+			const list = this.v[row.key] || [];
+			this.input({ [row.key]: row.options.map((o) => o.value).filter((v) => (v === value ? !list.includes(v) : list.includes(v))) });
+		},
+		isChanged(row) {
+			return JSON.stringify(this.v[row.key]) !== JSON.stringify(this.defaults[row.key]);
+		},
+		reset(row) {
+			this.input({ [row.key]: JSON.parse(JSON.stringify(this.defaults[row.key])) });
+		},
+		// a variant's background (its dot), as on the block pages
+		variantBackground(theme) {
+			const g = (this.preview && this.preview.global) || { defaults: {}, overrides: {} };
+			return ((g.overrides.global || {})[theme] || {})['block-background'] || g.defaults.colors?.colors?.['block-background']?.[theme] || '#ffffff';
+		},
+
 		shows(what) {
 			return (this.v.listShow || []).includes(what);
 		},
@@ -341,72 +421,15 @@ export default {
 </script>
 
 <style>
-.nr-pw {
-	max-width: 50rem;
-}
-.nr-pw-head {
-	margin-bottom: var(--spacing-6);
-	border-bottom: 1px solid var(--color-border, var(--color-gray-300));
-}
-.nr-pw-tabs,
-.nr-pw-themes {
-	display: flex;
-	gap: var(--spacing-1);
-}
-.nr-pw-tabs button {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-2);
-	padding: var(--spacing-2) var(--spacing-3);
-	font-size: var(--text-sm);
-	color: var(--color-gray-700);
-	border-bottom: 2px solid transparent;
-	margin-bottom: -1px;
-}
-.nr-pw-tabs button[aria-current="true"] {
-	color: var(--color-text);
-	border-bottom-color: currentColor;
-	font-weight: var(--font-semi, 500);
-}
-.nr-pw-intro,
-.nr-pw-note,
-.nr-pw-help {
-	color: var(--color-text-dimmed);
-	font-size: var(--text-sm);
-}
-.nr-pw-intro {
-	margin-bottom: var(--spacing-6);
-}
-.nr-pw-colors {
-	margin-top: var(--spacing-12, 3rem);
-}
-.nr-pw-colors-head h2 {
-	font-size: 1.53rem;
-	font-weight: var(--font-normal, 400);
-	line-height: 1.25;
-}
-.nr-pw-colors-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-3);
-	margin-bottom: var(--spacing-3);
-}
-.nr-pw-themes button {
-	padding: var(--spacing-1) var(--spacing-3);
-	font-size: var(--text-xs);
-	border-radius: var(--rounded-sm);
-	background: var(--color-white);
-}
-.nr-pw-themes button[aria-current="true"] {
-	background: var(--color-black);
-	color: var(--color-white);
-}
-.nr-pw-help {
-	margin-top: var(--spacing-2);
-}
 .nr-pw-portal {
 	display: contents;
+}
+/* (the tabs in the title row: on the right, as on the block pages) */
+.pw-page-title-row > .pw-portal:has(> .pw-block-view-tabs) {
+	display: flex;
+	flex-grow: 1;
+	justify-content: flex-end;
+	min-width: 0;
 }
 
 /* the preview: the website's CSS (styles.css) with the Project Wizard's
@@ -434,7 +457,27 @@ export default {
 .nr-pw-site [data-newsroom-image] img {
 	display: block;
 }
-/* (a post without an image: a box in the image's format) */
+/* (the preview is narrow: the newest post's picture above its text, as on
+   a phone) */
+.nr-pw-site [data-display="lead"] [data-newsroom-item] > a {
+	grid-template-columns: 1fr;
+	gap: 1rem;
+}
+.nr-pw-site [data-display="lead"] [data-newsroom-thumb] {
+	aspect-ratio: 16 / 10;
+}
+/* the sample picture: filling its box (the list's and the head's format) */
+.nr-pw-photo {
+	display: block;
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+}
+[data-newsroom-image] .nr-pw-photo {
+	aspect-ratio: var(--nr-head-image-ratio, 21 / 9);
+	border-radius: var(--nr-head-image-radius, 0.5rem);
+}
+/* (no picture: a box in its format) */
 .nr-pw-noimage {
 	display: block;
 	width: 100%;

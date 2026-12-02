@@ -106,9 +106,9 @@ class nrPosts
 			$s = nrSettings::type($type);
 			$vars = self::vars($type);
 			$css .= '[data-newsroom-type="' . $type . '"]{' . implode('', array_map(fn ($k, $v) => '--nr-' . $k . ':' . $v . ';', array_keys($vars), $vars)) . '}';
-			foreach ($s['colors'] as $theme => $colors) {
+			foreach (array_keys(nrSettings::COLOR_DEFAULTS) as $theme) {
 				$lines = '';
-				foreach (self::colorVars($colors) as $name => $color) $lines .= $name . ':' . $color . ';';
+				foreach (self::colorVars(nrSettings::colors($type, $theme)) as $name => $color) $lines .= $name . ':' . $color . ';';
 				if ($lines) $css .= '[data-style="' . $theme . '"] [data-newsroom-type="' . $type . '"],[data-style="' . $theme . '"][data-newsroom-type="' . $type . '"]{' . $lines . '}';
 			}
 		}

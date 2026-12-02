@@ -54,6 +54,8 @@ return [
 					'posts'      => $posts,
 					'categories' => array_values(nrPosts::categories(nrPosts::overview($type))),
 					'author'     => ['name' => $user ? ((string) $user->name()->value() ?: $user->email()) : '', 'avatar' => $user?->avatar()?->thumb(['width' => 96, 'height' => 96, 'crop' => true])->url()],
+					'defaults'   => nrSettings::TYPE_DEFAULTS[$type],
+					'colors'     => nrSettings::COLOR_DEFAULTS,
 					'themes'     => array_map(fn ($theme) => ['value' => $theme, 'text' => t('pw.option.' . $theme)], class_exists('pwConfig') ? pwConfig::activeVariants() : ['default']),
 				];
 			},
@@ -102,7 +104,7 @@ return [
 				}
 				// (the type's look: its variables, the colours of the block's variant)
 				$type     = $types[0];
-				$colors   = nrSettings::type($type)['colors'][(string) get('theme', 'default')] ?? [];
+				$colors   = nrSettings::colors($type, (string) get('theme', 'default'));
 				$vars     = [];
 				foreach (nrPosts::vars($type) as $key => $value) $vars['--nr-' . $key] = $value;
 				return [
