@@ -18,6 +18,10 @@ if (class_exists('pwConfig')) {
 	// the block: some posts on any page, or all of them with filter and
 	// paging (on an overview where they should stand among its blocks)
 	pwConfig::register('pwposts', __DIR__ . '/blocks/posts/src/config');
+	// (in the group "Dynamic" when adding a block – Pagewizard 1.12 on)
+	if (method_exists('pwConfig', 'dynamicBlock')) pwConfig::dynamicBlock('pwposts');
+	// (in the group "Dynamic" when adding a block – Pagewizard 1.12 on)
+	if (method_exists('pwConfig', 'dynamicBlock')) pwConfig::dynamicBlock('pwposts');
 	// the overviews: made on the Website and in categories, one per type,
 	// their posts never in the menu
 	foreach (nrSettings::TYPES as $type) {

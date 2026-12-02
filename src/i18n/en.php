@@ -24,7 +24,7 @@
 	'newsroom.field.category.help' => 'Categories are created in the overview.',
 	'newsroom.field.category.all' => 'All categories',
 	'newsroom.field.image' => 'Teaser image',
-	'newsroom.block.name' => 'Posts',
+	'newsroom.block.name' => 'Blog/news posts',
 	'newsroom.headline.posts' => 'Posts',
 	'newsroom.field.source' => 'Source',
 	'newsroom.field.limit' => 'Number',

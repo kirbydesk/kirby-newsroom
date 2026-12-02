@@ -24,7 +24,7 @@
 	'newsroom.field.category.help' => 'Kategorien werden in der Übersicht angelegt.',
 	'newsroom.field.category.all' => 'Alle Kategorien',
 	'newsroom.field.image' => 'Teaserbild',
-	'newsroom.block.name' => 'Beiträge',
+	'newsroom.block.name' => 'Blog/News-Beiträge',
 	'newsroom.headline.posts' => 'Beiträge',
 	'newsroom.field.source' => 'Quelle',
 	'newsroom.field.limit' => 'Anzahl',
