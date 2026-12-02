@@ -449,12 +449,16 @@ export default {
 	--block-background: var(--pw-background);
 	--editor-spacing: 0;
 }
-.nr-pw-site h1,
-.nr-pw-site [data-newsroom-title] {
-	font-family: var(--pw-heading-font);
-	font-weight: var(--pw-heading-weight, 700);
+/* (the post's title: as the element Heading, its size by the step) */
+.nr-pw-site h1 {
+	margin: 0;
+	font-family: var(--heading-font-family, inherit);
+	font-weight: var(--heading-font-weight, 700);
+	font-style: var(--heading-font-style, normal);
+	letter-spacing: var(--heading-letter-spacing, normal);
+	text-transform: var(--heading-text-transform, none);
+	line-height: var(--heading-line-height, 1.1);
 }
-.nr-pw-site h1 { line-height: 1.1; }
 .nr-pw-site h1[data-heading-size="md"] { font-size: 1.5rem; }
 .nr-pw-site h1[data-heading-size="lg"] { font-size: 2rem; }
 .nr-pw-site h1[data-heading-size="xl"] { font-size: 2.5rem; }

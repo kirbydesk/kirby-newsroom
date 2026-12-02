@@ -59,16 +59,24 @@
 [data-newsroom-image]:has(+ [data-newsroom-head]) { margin: 1rem 0 0.5rem; }
 
 /* -------------- Category, date, author --------------*/
+/* (the type: as the elements – the category as Tagline, titles as
+   Heading, teaser and date as Text; Project Wizard › Elements) */
 [data-newsroom-category] {
 	margin: 0;
-	font-size: 0.75rem;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	font-family: var(--tagline-font-family, inherit);
+	font-size: var(--tagline-font-size, 0.75rem);
+	font-weight: var(--tagline-font-weight, 600);
+	font-style: var(--tagline-font-style, normal);
+	line-height: var(--tagline-line-height, 1.4);
+	letter-spacing: var(--tagline-letter-spacing, 0.08em);
+	text-transform: var(--tagline-text-transform, uppercase);
 	color: var(--nr-category, var(--element-tagline-text));
 }
 [data-newsroom-meta] {
 	margin: 0;
+	font-family: var(--editor-font-family, inherit);
+	font-weight: var(--editor-font-weight, normal);
+	letter-spacing: var(--editor-letter-spacing, normal);
 	font-size: 0.875rem;
 	color: var(--nr-date, color-mix(in srgb, var(--element-editor-text) 75%, transparent));
 }
@@ -182,13 +190,25 @@
 }
 [data-newsroom-title] {
 	margin: 0;
+	font-family: var(--heading-font-family, inherit);
+	font-weight: var(--heading-font-weight, 700);
+	font-style: var(--heading-font-style, normal);
+	letter-spacing: var(--heading-letter-spacing, normal);
+	text-transform: var(--heading-text-transform, none);
 	font-size: var(--nr-title-size, 1.25rem);
-	line-height: 1.25;
+	line-height: var(--heading-line-height, 1.25);
 	color: var(--element-heading-text);
 	text-wrap: balance;
 }
 [data-newsroom-teaser] {
 	margin: 0.25rem 0 0;
+	font-family: var(--editor-font-family, inherit);
+	font-size: var(--editor-font-size, inherit);
+	font-weight: var(--editor-font-weight, normal);
+	font-style: var(--editor-font-style, normal);
+	line-height: var(--editor-line-height, 1.5);
+	letter-spacing: var(--editor-letter-spacing, normal);
+	text-transform: var(--editor-text-transform, none);
 	color: var(--element-editor-text);
 }
 
