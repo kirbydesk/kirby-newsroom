@@ -82,7 +82,7 @@ class nrPosts
 		// (the block's "blog:slug", the overview's own "slug")
 		if (!empty($options['category'])) {
 			[$catType, $catSlug] = str_contains($options['category'], ':') ? explode(':', $options['category'], 2) : [null, $options['category']];
-			$posts = $posts->filter(fn ($post) => $post->content()->get('category')->value() === $catSlug && ($catType === null || self::type($post) === $catType));
+			$posts = $posts->filter(fn ($post) => in_array($catSlug, self::categoryIdsOf($post), true) && ($catType === null || self::type($post) === $catType));
 		}
 		if (!empty($options['exclude'])) {
 			$posts = $posts->not(...(array) $options['exclude']);
@@ -217,19 +217,73 @@ class nrPosts
 		return str_starts_with($old, $source . ':') ? $old : null;
 	}
 
-	/** A post's category: its name (null: none) */
-	public static function category(Page $post): ?string
+	/** A post's categories: their ids (several; older posts: one) */
+	public static function categoryIdsOf(Page $post): array
 	{
-		$id = $post->content()->get('category')->value();
-		if (!$id) return null;
-		return self::categories($post->parent())[$id] ?? null;
+		return $post->content()->get('category')->split(',');
 	}
 
-	/** A post's author: the user's name (null: none or not shown) */
+	/** A post's categories: their names, with a comma (null: none) */
+	public static function category(Page $post): ?string
+	{
+		$all   = self::categories($post->parent());
+		$names = array_values(array_filter(array_map(fn ($id) => $all[$id] ?? null, self::categoryIdsOf($post))));
+		return $names ? implode(', ', $names) : null;
+	}
+
+	/** The categories with at least one published post (id => name) */
+	public static function usedCategories(array $categories, array $types): array
+	{
+		$used = [];
+		foreach (self::posts(['types' => $types]) as $post) {
+			foreach (self::categoryIdsOf($post) as $id) $used[$id] = true;
+		}
+		return array_filter($categories, fn ($id) => isset($used[$id]), ARRAY_FILTER_USE_KEY);
+	}
+
+	/** The authors of an overview's list: id => name, position, photo */
+	public static function authorList(?Page $overview): array
+	{
+		if ($overview === null) return [];
+		$out = [];
+		foreach ($overview->content()->get('authors')->toStructure() as $item) {
+			$id = trim((string) $item->content()->get('id')->value());
+			if ($id === '') continue;
+			$out[$id] = [
+				'name'     => (string) $item->content()->get('name')->value() ?: $id,
+				'position' => trim((string) $item->content()->get('position')->value()),
+				'image'    => $item->content()->get('image')->toFile(),
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * A post's authors (Project Wizard › Newsroom: its panel user, or those
+	 * chosen from the overview's list): name, position, photo each
+	 */
+	public static function authors(Page $post): array
+	{
+		if (nrSettings::type(self::type($post))['authorSource'] === 'list') {
+			$list = self::authorList($post->parent());
+			return array_values(array_filter(array_map(fn ($id) => $list[$id] ?? null, $post->content()->get('authors')->split(','))));
+		}
+		$user = $post->content()->get('author')->toUser();
+		return $user ? [['name' => (string) $user->name()->value() ?: $user->email(), 'position' => '', 'image' => $user->avatar()]] : [];
+	}
+
+	/** Names as a sentence: "A", "A and B", "A, B and C" */
+	public static function names(array $names): string
+	{
+		$last = array_pop($names);
+		return $names ? implode(', ', $names) . ' ' . t('newsroom.and') . ' ' . $last : (string) $last;
+	}
+
+	/** A post's authors: their names (null: none) */
 	public static function author(Page $post): ?string
 	{
-		$user = $post->content()->get('author')->toUser();
-		return $user ? ((string) $user->name()->value() ?: $user->email()) : null;
+		$names = array_column(self::authors($post), 'name');
+		return $names ? self::names($names) : null;
 	}
 
 	/** A post's teaser: its own, else the beginning of its first text */
@@ -289,9 +343,11 @@ class nrPosts
 	 * posts), with the paddings and grid of a Pagewizard block – the whole
 	 * width of the grid
 	 */
-	public static function sectionOpen(string $name, string $top = 'large', string $bottom = 'large', string $extra = ''): string
+	public static function sectionOpen(string $name, string $top = 'large', string $bottom = 'large', string $extra = '', string $theme = 'default'): string
 	{
-		return '<section data-block="' . $name . '" data-padding-top="' . $top . '" data-padding-right="true" data-padding-bottom="' . $bottom . '" data-padding-left="true" data-style="default" data-block-size="fullscreen"' . $extra . '>' . "\n"
+		// (a variant switched off: the default one)
+		$theme = class_exists('pwConfig') && in_array($theme, pwConfig::activeVariants(), true) ? $theme : 'default';
+		return '<section data-block="' . $name . '" data-padding-top="' . $top . '" data-padding-right="true" data-padding-bottom="' . $bottom . '" data-padding-left="true" data-style="' . $theme . '" data-block-size="fullscreen"' . $extra . '>' . "\n"
 			. '<div data-layout="grid"><div data-layout="grid-item" data-grid-size-sm="12" data-grid-size-md="12" data-grid-size-lg="12" data-grid-size-xl="12" data-grid-offset-sm="0" data-grid-offset-md="0" data-grid-offset-lg="0" data-grid-offset-xl="0">' . "\n";
 	}
 

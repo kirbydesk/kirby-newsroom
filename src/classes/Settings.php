@@ -18,6 +18,8 @@ class nrSettings
 			'dateFormat'   => 'long',
 			'slugDate'     => 'year',
 			'showAuthor'   => true,
+			// the authors: the post's panel user or chosen from the overview's list
+			'authorSource' => 'user',
 			'showCategory' => true,
 			// the overview's list
 			'listDisplay'  => 'cards',
@@ -48,6 +50,8 @@ class nrSettings
 			'headAuthor'      => 'image',
 			'headDateFormat'  => 'long',
 			'headCategory'    => 'above',
+			// the head's colour variant (a section of its own)
+			'headTheme'       => 'default',
 			// colours per variant (empty: the variant's own)
 			'colors'       => [],
 		],
@@ -57,6 +61,7 @@ class nrSettings
 			'dateFormat'   => 'short',
 			'slugDate'     => 'year',
 			'showAuthor'   => false,
+			'authorSource' => 'user',
 			'showCategory' => true,
 			'listDisplay'  => 'cards',
 			'listShow'     => ['image', 'date', 'category'],
@@ -84,6 +89,7 @@ class nrSettings
 			'headAuthor'      => 'name',
 			'headDateFormat'  => 'long',
 			'headCategory'    => 'date',
+			'headTheme'       => 'default',
 			'colors'       => [],
 		],
 	];
@@ -105,6 +111,8 @@ class nrSettings
 		'headAuthor'     => ['image', 'name'],
 		'headDateFormat' => ['long', 'short', 'relative'],
 		'headCategory'   => ['above', 'date'],
+		'authorSource'   => ['user', 'list'],
+		'headTheme'      => ['default', 'variant', 'variant2', 'variant3'],
 	];
 	public const SHOW    = ['image', 'date', 'category', 'author', 'teaser'];
 	public const LENGTHS = ['imageRadius' => 3, 'cardRadius' => 3, 'headImageRadius' => 3];

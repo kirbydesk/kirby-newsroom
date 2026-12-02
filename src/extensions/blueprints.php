@@ -72,6 +72,25 @@ $overview = fn (string $type) => function () use ($type) {
 					],
 				],
 			],
+			// the authors (Project Wizard › Newsroom: "from the list"): name,
+			// photo, position; an id each, as the categories
+			...(nrSettings::type($type)['authorSource'] === 'list' ? ['authors' => [
+				'label'  => 'newsroom.tab.authors',
+				'icon'   => 'users',
+				'fields' => [
+					'authors' => [
+						'label'   => 'newsroom.field.authors',
+						'type'    => 'structure',
+						'columns' => ['name' => true, 'position' => true],
+						'fields'  => [
+							'name'     => ['label' => 'newsroom.field.author.name', 'type' => 'text', 'required' => true, 'width' => '1/2'],
+							'position' => ['label' => 'newsroom.field.author.position', 'type' => 'text', 'width' => '1/2'],
+							'image'    => ['label' => 'newsroom.field.author.image', 'type' => 'files', 'multiple' => false, 'layout' => 'cards', 'uploads' => 'pwImage', 'query' => 'page.images'],
+							'id'       => ['type' => 'hidden'],
+						],
+					],
+				],
+			]] : []),
 			'properties' => 'tabs/properties',
 		],
 	];
@@ -122,9 +141,11 @@ $post = fn (string $type) => function () use ($type) {
 								'size'      => 'small',
 								'maxlength' => 300,
 							],
+							// (several: e.g. "Neurology" and "Age"; older posts: one)
 							'category' => [
-								'label'     => 'newsroom.field.category',
-								'type'      => 'select',
+								'label'     => 'newsroom.field.categories',
+								'type'      => 'checkboxes',
+								'columns'   => 2,
 								'translate' => false,
 								'options'   => [
 									'type'  => 'query',
@@ -149,13 +170,26 @@ $post = fn (string $type) => function () use ($type) {
 								'query'     => 'page.images',
 								'translate' => false,
 							],
-							'author' => [
+							// the panel user who writes it – or the authors from the
+							// overview's list (Project Wizard › Newsroom)
+							...(nrSettings::type($type)['authorSource'] === 'list' ? ['authors' => [
+								'label'     => 'newsroom.field.authors',
+								'type'      => 'checkboxes',
+								'translate' => false,
+								'options'   => [
+									'type'  => 'query',
+									'query' => 'page.newsroomAuthors',
+									'text'  => '{{ item.text }}',
+									'value' => '{{ item.value }}',
+								],
+								'help'      => 'newsroom.field.authors.help',
+							]] : ['author' => [
 								'label'    => 'newsroom.field.author',
 								'type'     => 'users',
 								'multiple' => false,
 								'default'  => true,
 								'translate' => false,
-							],
+							]]),
 						],
 					],
 				],

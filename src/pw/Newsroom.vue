@@ -232,12 +232,13 @@ export default {
 			if (this.tab === 'head') {
 				return [
 					{ key: 'address', label: t('address'), help: t('slugDate.help'), rows: [choice('slugDate', options('slugDate', ['none', 'year', 'month']))] },
-					{ key: 'arrangement', label: t('arrangement'), rows: [choice('headAlign', options('headAlign', ['left', 'center'])), choice('headWidth', options('headWidth', ['narrow', 'content', 'full'])), choice('headTitleSize', plain(['md', 'lg', 'xl', '2xl', '3xl']))] },
+					{ key: 'arrangement', label: t('arrangement'), rows: [choice('headAlign', options('headAlign', ['left', 'center'])), choice('headWidth', options('headWidth', ['narrow', 'content', 'full'])), choice('headTitleSize', plain(['md', 'lg', 'xl', '2xl', '3xl'])), choice('headTheme', this.themes.map((value) => ({ value, text: this.$t('pw.option.' + value) })))] },
 					{ key: 'image', label: t('image'), rows: [choice('headImage', options('headImage', ['below', 'above', 'none'])), ...(this.v.headImage !== 'none' ? [choice('headImageRatio', plain(['21/9', '16/9', '3/2'])), rem('headImageRadius', 3)] : [])] },
 					// (shown or not and how, in one row each)
 					{ key: 'details', label: t('details'), rows: [
 						{ ...choice('headCategory', [{ value: 'none', text: t('cardTile.off') }, ...options('headCategory', ['above', 'date'])]), show: 'showCategory' },
 						{ ...choice('headAuthor', [{ value: 'none', text: t('cardTile.off') }, ...options('headAuthor', ['image', 'name'])]), show: 'showAuthor' },
+						...(this.v.showAuthor ? [choice('authorSource', options('authorSource', ['user', 'list']))] : []),
 						choice('headDateFormat', options('dateFormat', ['long', 'short', 'relative']), t('dateFormat')),
 					] },
 					{ key: 'colors', label: t('colors'), help: t('colors.help'), colors: ['headCategory', 'headMeta'], rows: [] },
@@ -319,6 +320,13 @@ export default {
 		},
 	},
 	watch: {
+		// the head's variant: the preview shows it
+		'v.headTheme'(theme) {
+			if (this.tab === 'head' && theme) this.theme = theme;
+		},
+		tab(tab) {
+			if (tab === 'head' && this.v.headTheme) this.theme = this.v.headTheme;
+		},
 		pending: {
 			immediate: true,
 			handler(count) {

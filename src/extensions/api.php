@@ -49,11 +49,16 @@ return [
 						'author'   => nrPosts::author($post),
 					];
 				}
-				$user = kirby()->user();
+				// (the author: the first of the list, else the user signed in)
+				$user  = kirby()->user();
+				$first = nrSettings::type($type)['authorSource'] === 'list' ? (array_values(nrPosts::authorList(nrPosts::overview($type)))[0] ?? null) : null;
+				$author = $first
+					? ['name' => $first['name'], 'avatar' => $first['image']?->thumb(['width' => 96, 'height' => 96, 'crop' => true])->url()]
+					: ['name' => $user ? ((string) $user->name()->value() ?: $user->email()) : '', 'avatar' => $user?->avatar()?->thumb(['width' => 96, 'height' => 96, 'crop' => true])->url()];
 				return [
 					'posts'      => $posts,
 					'categories' => array_values(nrPosts::categories(nrPosts::overview($type))),
-					'author'     => ['name' => $user ? ((string) $user->name()->value() ?: $user->email()) : '', 'avatar' => $user?->avatar()?->thumb(['width' => 96, 'height' => 96, 'crop' => true])->url()],
+					'author'     => $author,
 					'defaults'   => nrSettings::TYPE_DEFAULTS[$type],
 					'colors'     => nrSettings::COLOR_DEFAULTS,
 					'themes'     => array_map(fn ($theme) => ['value' => $theme, 'text' => t('pw.option.' . $theme)], class_exists('pwConfig') ? pwConfig::activeVariants() : ['default']),

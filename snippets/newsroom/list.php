@@ -20,7 +20,8 @@ $fixed = !empty($category) ? (string) $category : null;
 
 // the filter: the categories of the one overview (several types: none)
 $overview   = count($types) === 1 ? (nrPosts::isOverview($owner) && nrPosts::type($owner) === $types[0] ? $owner : nrPosts::overviews($types)->first()) : null;
-$categories = ($filter ?? true) && $fixed === null ? nrPosts::categories($overview) : [];
+// (only those with a published post)
+$categories = ($filter ?? true) && $fixed === null ? nrPosts::usedCategories(nrPosts::categories($overview), $types) : [];
 // (in the address: from the name; the chosen one by its id)
 $slugs      = nrPosts::categorySlugs($categories);
 $category   = (string) (array_search((string) param('category', ''), $slugs, true) ?: '');

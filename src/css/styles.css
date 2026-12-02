@@ -45,6 +45,16 @@
 	border-radius: 50%;
 	object-fit: cover;
 }
+/* several authors: their photos slightly overlapping */
+[data-newsroom-avatars] {
+	display: flex;
+	flex-shrink: 0;
+
+	[data-newsroom-avatar] + [data-newsroom-avatar] {
+		margin-left: -0.6rem;
+		box-shadow: 0 0 0 2px var(--nr-head-avatar-ring, #fff);
+	}
+}
 [data-newsroom-image] {
 	margin: 2rem 0 0;
 
@@ -323,6 +333,18 @@
 		font-weight: 700;
 	}
 }
+/* pointing at a filter or a page (the site's links take their hover colour
+   – not these): the others in the filter's colour, the chosen one as it is */
+[data-newsroom-filter][data-variant] a:is(:hover, :active),
+[data-newsroom-paging][data-variant] a:is(:hover, :active) {
+	color: var(--nr-filter, var(--block-link));
+	border-color: var(--nr-filter, var(--block-link));
+}
+[data-newsroom-filter][data-variant="pills"] a[aria-current]:is(:hover, :active),
+[data-newsroom-paging][data-variant="boxes"] a[aria-current]:is(:hover, :active) {
+	color: var(--nr-filter-text, var(--block-background));
+}
+
 [data-newsroom-more],
 [data-newsroom-all] {
 	margin: 2.5rem 0 0;

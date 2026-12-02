@@ -70,9 +70,14 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 		// the categories: an id for each new one (and the older ones)
 		'page.update:after' => function (Page $newPage) {
 			if (!nrPosts::isOverview($newPage)) return;
-			$rows = nrPosts::categoryIds($newPage->content()->get('categories')->yaml());
-			if ($rows !== null) {
-				kirby()->impersonate('kirby', fn () => $newPage->update(['categories' => $rows]));
+			// (the authors of the list too)
+			$changes = [];
+			foreach (['categories', 'authors'] as $field) {
+				$rows = nrPosts::categoryIds($newPage->content()->get($field)->yaml());
+				if ($rows !== null) $changes[$field] = $rows;
+			}
+			if ($changes) {
+				kirby()->impersonate('kirby', fn () => $newPage->update($changes));
 			}
 		},
 		'page.create:before' => function (Page $page) {
@@ -94,6 +99,14 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 			$items = [];
 			foreach (nrPosts::categories($this->parent()) as $id => $name) {
 				$items[] = ['value' => (string) $id, 'text' => $name];
+			}
+			return \Kirby\Cms\Structure::factory($items, ['parent' => $this]);
+		},
+		// a post's choice: the authors of its overview's list, by their id
+		'newsroomAuthors' => function () {
+			$items = [];
+			foreach (nrPosts::authorList($this->parent()) as $id => $author) {
+				$items[] = ['value' => (string) $id, 'text' => $author['name']];
 			}
 			return \Kirby\Cms\Structure::factory($items, ['parent' => $this]);
 		},
