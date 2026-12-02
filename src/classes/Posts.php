@@ -138,6 +138,18 @@ class nrPosts
 		return $changed ? $rows : null;
 	}
 
+	/**
+	 * A block's category ("blog:id", null: all): its field for the source,
+	 * else the one field of older blocks (when of that type)
+	 */
+	public static function blockCategory(\Kirby\Cms\Block $block, string $source): ?string
+	{
+		$id = $block->content()->get('category' . $source)->value();
+		if ($id) return $source . ':' . $id;
+		$old = (string) $block->content()->get('category')->value();
+		return str_starts_with($old, $source . ':') ? $old : null;
+	}
+
 	/** A post's category: its name (null: none) */
 	public static function category(Page $post): ?string
 	{

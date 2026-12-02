@@ -25,6 +25,6 @@
 	"require": {
 		"getkirby/composer-installer": "^1.2",
 		"kirbydesk/kirby-pagewizard": "^1.11.0",
-		"kirbydesk/kirby-projectwizard": "^1.14.0"
+		"kirbydesk/kirby-projectwizard": "^1.15.0"
 	}
 }

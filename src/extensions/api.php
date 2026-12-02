@@ -56,12 +56,9 @@ return [
 					$path = preg_replace('!^pages/!', '', (string) get('page', ''));
 					$source = nrPosts::type(kirby()->page(str_replace('+', '/', $path))) ?? (nrSettings::enabled()[0] ?? 'blog');
 				}
-				$types  = $source === 'all' ? nrSettings::enabled() : [$source];
+				$types  = [nrSettings::source($source)];
 				$limit  = max(1, min(24, (int) get('limit', 3)));
-				$selection = get('selection') === 'manual' ? 'manual' : 'latest';
-				$posts = $selection === 'manual'
-					? kirby()->site()->newsroomPosts()->filter(fn ($p) => in_array($p->uuid()->toString(), (array) get('posts', []), true) || in_array($p->id(), (array) get('posts', []), true))
-					: nrPosts::posts(['types' => $types, 'category' => get('category'), 'limit' => $limit]);
+				$posts  = nrPosts::posts(['types' => $types, 'category' => ($c = (string) get('category')) ? (str_contains($c, ':') ? $c : $types[0] . ':' . $c) : null, 'limit' => $limit]);
 				$out = [];
 				foreach ($posts as $post) {
 					$image = $post->content()->get('teaserImage')->toFile();
@@ -69,7 +66,9 @@ return [
 						'title'    => $post->title()->value(),
 						'date'     => nrPosts::date($post),
 						'category' => nrPosts::category($post),
-						'image'    => $image ? $image->thumb(['width' => 400, 'format' => 'webp'])->url() : null,
+						'image'    => $image ? $image->thumb(['width' => 600, 'format' => 'webp'])->url() : null,
+						'teaser'   => nrPosts::teaser($post, 140),
+						'author'   => nrPosts::author($post),
 					];
 				}
 				return $out;

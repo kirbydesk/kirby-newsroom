@@ -2,10 +2,9 @@
 /**
  * All posts of some types, page by page: the categories as a filter (one
  * type only), the newest post large on top, then the posts, page numbers
- * or "Load more". For an overview (below its blocks) and the block
- * "Posts" showing all. $owner: the page whose address the filter and the
- * pages use; $category: one set for the list ("blog:id"), else the
- * visitors' choice.
+ * or "Load more". For an overview (below its blocks). $owner: the page
+ * whose address the filter and the pages use; $category: one set for the
+ * list ("blog:id"), else the visitors' choice.
  */
 $types   = array_values(array_intersect($types ?? [], nrSettings::TYPES)) ?: nrSettings::enabled();
 $first   = nrSettings::type($types[0]);

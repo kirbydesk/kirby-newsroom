@@ -96,18 +96,15 @@ Kirby::plugin('kirbydesk/kirby-newsroom', [
 	],
 
 	'siteMethods' => [
-		// all posts (also drafts and planned ones), for choosing them by hand
-		'newsroomPosts' => function () {
-			return $this->index(true)->filter(fn ($page) => nrPosts::isPost($page))->sortBy(fn ($post) => nrPosts::time($post) ?? 0, 'desc');
-		},
-		// the categories of all overviews: "blog:id" => "Blog · Name"
-		'newsroomCategories' => function () {
+		// the categories of a type's overview: id => name (without a type:
+		// of all, "blog:id" => "Blog · Name")
+		'newsroomCategories' => function (?string $only = null) {
 			$items = [];
-			$types = nrSettings::enabled();
+			$types = $only ? [$only] : nrSettings::enabled();
 			foreach (nrPosts::overviews($types) as $overview) {
 				$type = $overview->intendedTemplate()->name();
 				foreach (nrPosts::categories($overview) as $id => $name) {
-					$items[] = [
+					$items[] = $only ? ['value' => (string) $id, 'text' => $name] : [
 						'value' => $type . ':' . $id,
 						'text'  => count($types) > 1 ? t('newsroom.' . $type) . ' · ' . $name : $name,
 					];

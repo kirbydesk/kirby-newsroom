@@ -72,6 +72,13 @@ class nrSettings
 		return array_values(array_filter(self::TYPES, fn ($type) => self::get()[$type]['enabled']));
 	}
 
+	/** A block's type: its own if switched on, else the first one that is */
+	public static function source(?string $type): string
+	{
+		$enabled = self::enabled() ?: self::TYPES;
+		return in_array($type, $enabled, true) ? $type : $enabled[0];
+	}
+
 	public static function save(array $changes): array
 	{
 		$stored = self::stored();

@@ -177,8 +177,8 @@ foreach (nrSettings::TYPES as $type) {
 $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
 	$types = nrSettings::enabled() ?: nrSettings::TYPES;
 	$typeOption = fn ($type) => ['value' => $type, 'text' => ['*' => 'newsroom.' . $type]];
+	// (one type each: its look comes from that type's settings)
 	$sources = array_map($typeOption, $types);
-	if (count($types) > 1) $sources[] = ['value' => 'all', 'text' => ['*' => 'newsroom.source.all']];
 
 	return [
 		'name'          => 'newsroom.block.name',
@@ -195,25 +195,25 @@ $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
 					'type'    => 'toggles',
 					'default' => $types[0],
 					'options' => $sources,
-					'width'   => '1/2',
+					'width'   => '1/4',
 				] : ['type' => 'hidden', 'default' => $types[0]],
-				'selection' => [
-					'label'   => 'newsroom.field.selection',
-					'type'    => 'toggles',
-					'default' => 'latest',
-					'options' => [
-						['value' => 'latest',   'text' => ['*' => 'newsroom.selection.latest']],
-						['value' => 'manual',   'text' => ['*' => 'newsroom.selection.manual']],
-					],
-					'width'   => '1/2',
-				],
-				'posts' => [
-					'label'    => 'newsroom.field.posts',
-					'type'     => 'pages',
-					'query'    => 'site.newsroomPosts',
-					'multiple' => true,
-					'when'     => ['selection' => 'manual'],
-				],
+				// (the categories of the source only: a field per type)
+				...array_combine(
+					array_map(fn ($type) => 'category' . ucfirst($type), $types),
+					array_map(fn ($type) => [
+						'label'       => 'newsroom.field.category',
+						'type'        => 'select',
+						'placeholder' => 'newsroom.field.category.all',
+						'options'     => [
+							'type'  => 'query',
+							'query' => 'site.newsroomCategories("' . $type . '")',
+							'text'  => '{{ item.text }}',
+							'value' => '{{ item.value }}',
+						],
+						'width'       => '1/4',
+						'when'        => count($types) > 1 ? ['source' => $type] : null,
+					], $types)
+				),
 				'limit' => [
 					'label'   => 'newsroom.field.limit',
 					'type'    => 'number',
@@ -222,78 +222,53 @@ $out['blocks/pwposts'] = fn () => pwBlueprint::main('pwposts', function ($cfg) {
 					'max'     => 60,
 					'width'   => '1/4',
 				],
-				'category' => [
-					'label'   => 'newsroom.field.category',
-					'type'    => 'select',
-					'placeholder' => 'newsroom.field.category.all',
-					'options' => [
-						'type'  => 'query',
-						'query' => 'site.newsroomCategories',
-						'text'  => '{{ item.text }}',
-						'value' => '{{ item.value }}',
-					],
-					'width'   => '3/4',
-					'when'    => ['selection' => 'latest'],
-				],
-				// all posts: after the number the next ones by page numbers or
-				// "Load more", with the visitors' filter and the newest large on top
-				'all' => [
-					'label'   => 'newsroom.field.all',
-					'type'    => 'toggle',
-					'default' => false,
-					'text'    => 'newsroom.field.all.text',
-					'help'    => 'newsroom.field.all.help',
-					'when'    => ['selection' => 'latest'],
-				],
-				'filter' => [
-					'label'   => 'newsroom.field.filter',
-					'type'    => 'toggle',
-					'default' => true,
-					'text'    => 'newsroom.field.filter.text',
-					'width'   => '1/2',
-					'when'    => ['selection' => 'latest', 'all' => true],
-				],
-				'lead' => [
-					'label'   => 'newsroom.field.lead',
-					'type'    => 'toggle',
-					'default' => true,
-					'text'    => 'newsroom.field.lead.text',
-					'width'   => '1/2',
-					'when'    => ['selection' => 'latest', 'all' => true],
-				],
-				'display' => [
-					'label'   => 'newsroom.field.display',
-					'type'    => 'toggles',
-					'default' => 'cards',
-					'options' => [
-						['value' => 'list',     'text' => ['*' => 'newsroom.display.list']],
-						['value' => 'cards',    'text' => ['*' => 'newsroom.display.cards']],
-						['value' => 'featured', 'text' => ['*' => 'newsroom.display.featured']],
-						['value' => 'compact',  'text' => ['*' => 'newsroom.display.compact']],
-					],
-				],
-				'show' => [
-					'label'   => 'newsroom.field.show',
-					'type'    => 'checkboxes',
-					'columns' => 5,
-					'default' => ['image', 'date', 'category', 'teaser'],
-					'options' => [
-						['value' => 'image',    'text' => ['*' => 'newsroom.show.image']],
-						['value' => 'date',     'text' => ['*' => 'newsroom.show.date']],
-						['value' => 'category', 'text' => ['*' => 'newsroom.show.category']],
-						['value' => 'author',   'text' => ['*' => 'newsroom.show.author']],
-						['value' => 'teaser',   'text' => ['*' => 'newsroom.show.teaser']],
-					],
-				],
 				'allLink' => [
 					'label'   => 'newsroom.field.allLink',
 					'type'    => 'toggle',
 					'default' => true,
-					'text'    => 'newsroom.field.allLink.text',
-					'when'    => ['all' => false],
+					'text'    => ['newsroom.field.allLink.off', 'newsroom.field.allLink.on'],
+					'width'   => '1/4',
 				],
 			]
 		),
+		// the layout: how the posts are arranged
+		'layoutExtras' => [
+			'headlinePostsLayout' => [
+				'label' => 'newsroom.headline.posts',
+				'type'  => 'headline',
+			],
+			'display' => [
+				'label'   => 'newsroom.field.display',
+				'type'    => 'toggles',
+				'default' => 'cards',
+				'options' => [
+					['value' => 'list',     'text' => ['*' => 'newsroom.display.list']],
+					['value' => 'cards',    'text' => ['*' => 'newsroom.display.cards']],
+					['value' => 'featured', 'text' => ['*' => 'newsroom.display.featured']],
+					['value' => 'compact',  'text' => ['*' => 'newsroom.display.compact']],
+				],
+			],
+		],
+		// the style: what each post shows (its look: Newsroom › Blog / News)
+		'styleExtras' => [
+			'headlinePostsStyle' => [
+				'label' => 'newsroom.headline.posts',
+				'type'  => 'headline',
+			],
+			'show' => [
+				'label'   => 'newsroom.field.show',
+				'type'    => 'checkboxes',
+				'columns' => 5,
+				'default' => ['image', 'date', 'category', 'teaser'],
+				'options' => [
+					['value' => 'image',    'text' => ['*' => 'newsroom.show.image']],
+					['value' => 'date',     'text' => ['*' => 'newsroom.show.date']],
+					['value' => 'category', 'text' => ['*' => 'newsroom.show.category']],
+					['value' => 'author',   'text' => ['*' => 'newsroom.show.author']],
+					['value' => 'teaser',   'text' => ['*' => 'newsroom.show.teaser']],
+				],
+			],
+		],
 	];
 })();
 
