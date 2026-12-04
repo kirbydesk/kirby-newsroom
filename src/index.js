@@ -2,8 +2,11 @@
 import './css/styles.css';
 import pwposts from './blocks/Posts.vue';
 import Newsroom from './pw/Newsroom.vue';
+import compat from './compat.js';
 
 panel.plugin('kirbydesk/kirby-newsroom', {
+  // Vue 2's $set/$delete and hooks on Vue 3 (Kirby 6)
+  use: [compat],
 	blocks: {
 		// the block: some posts on any page, or all of them with filter and paging
 		pwposts,

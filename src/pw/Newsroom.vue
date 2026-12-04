@@ -43,7 +43,7 @@
 						<!-- a number (rem, or without a unit): the wizard's own row -->
 						<pw-block-values
 							v-if="row.unit !== undefined"
-							:key="row.key"
+
 							:labels="labels"
 							:defaults="numberDefaults(row)"
 							:overrides="numberOverrides(row)"
@@ -56,7 +56,7 @@
 							@update:overrides="inputNumber(row, $event)"
 						/>
 						<!-- one of several, switched on or off (what a list shows) -->
-						<div v-else-if="row.flag" :key="row.key + '-' + row.value" class="pw-field-row pw-active-row" :class="{ 'is-inactive': !(v[row.key] || []).includes(row.value) }">
+						<div v-else-if="row.flag" class="pw-field-row pw-active-row" :class="{ 'is-inactive': !(v[row.key] || []).includes(row.value) }">
 							<div class="k-input" data-type="text">
 								<span class="k-input-element pw-field-row-inner">
 									<div class="pw-field-row-label-col">
@@ -69,7 +69,7 @@
 							</div>
 						</div>
 						<!-- a choice -->
-						<div v-else :key="row.key" class="pw-field-row">
+						<div v-else class="pw-field-row">
 							<div class="k-input" data-type="text">
 								<span class="k-input-element pw-field-row-inner">
 									<div class="pw-field-row-label-col">
@@ -195,7 +195,8 @@ export default {
 			return this.types.includes(this.view) ? this.view : this.types[0];
 		},
 		v() {
-			return this.values[this.type];
+			// (before the values are loaded: none)
+			return this.values ? this.values[this.type] : null;
 		},
 		// the type's start values (the reset)
 		defaults() {
@@ -325,7 +326,7 @@ export default {
 			if (this.tab === 'head' && theme) this.theme = theme;
 		},
 		tab(tab) {
-			if (tab === 'head' && this.v.headTheme) this.theme = this.v.headTheme;
+			if (tab === 'head' && this.v && this.v.headTheme) this.theme = this.v.headTheme;
 		},
 		pending: {
 			immediate: true,
