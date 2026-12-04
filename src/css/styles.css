@@ -287,8 +287,9 @@
 [data-display="compact"] [data-newsroom-title] { font-size: 1rem; }
 [data-display="compact"] [data-newsroom-meta] { white-space: nowrap; order: 2; }
 
-/* an overview's lead: image beside the text, large */
-@media (min-width: 768px) {
+/* an overview's lead: image beside the text, large – from lg; below it stands over the text like the cards
+   (beside it, the image was smaller than the cards' underneath) */
+@media (min-width: 1024px) {
 	[data-display="lead"] [data-newsroom-item] > a {
 		grid-template-columns: 1.3fr 1fr;
 		align-items: center;
