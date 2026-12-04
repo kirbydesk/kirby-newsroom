@@ -28,7 +28,7 @@ $figure = function () use ($image, $post) {
 			<?php if ($category && $settings['headCategory'] === 'above') : ?>
 				<p data-newsroom-category><?= esc($category) ?></p>
 			<?php endif ?>
-			<h1 data-field="heading" data-heading-size="<?= $settings['headTitleSize'] ?>"><?= esc($post->title()->value()) ?></h1>
+			<h1 data-field="heading" data-heading-size="<?= $settings['headTitleSize'] ?>"><?= esc((string) $post->title()->value()) ?></h1>
 			<div data-newsroom-byline>
 				<?php if ($avatars) : ?><span data-newsroom-avatars><?php foreach ($avatars as $avatar) : ?><img data-newsroom-avatar src="<?= $avatar->thumb(['width' => 96, 'height' => 96, 'crop' => true, 'format' => 'webp'])->url() ?>" alt=""><?php endforeach ?></span><?php endif ?>
 				<?php snippet('newsroom/meta', ['post' => $post, 'show' => array_filter(['date', $authors ? 'author' : null]), 'category' => $settings['headCategory'] === 'date' ? $category : null, 'format' => $settings['headDateFormat'], 'positions' => true]) ?>

@@ -10,7 +10,7 @@ $category = in_array('category', $show, true) ? nrPosts::category($post) : null;
 		<?php endif ?>
 		<div data-newsroom-text>
 			<?php if ($category) : ?><p data-newsroom-category><?= esc($category) ?></p><?php endif ?>
-			<h3 data-newsroom-title><?= esc($post->title()->value()) ?></h3>
+			<h3 data-newsroom-title><?= esc((string) $post->title()->value()) ?></h3>
 			<?php snippet('newsroom/meta', ['post' => $post, 'show' => $show]) ?>
 			<?php if (in_array('teaser', $show, true) && ($teaser = nrPosts::teaser($post))) : ?>
 				<p data-newsroom-teaser><?= esc($teaser) ?></p>
